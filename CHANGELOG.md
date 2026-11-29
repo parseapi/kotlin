@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.3 — 2026-11-29
+
+- Updated Kotlin, Gradle and the coroutine and serialization libraries. The SDK still targets Java 11.
+
 ## 1.13.2 — 2026-11-16
 
 - Existing Email verification and Emoji parse/convert methods now use GET query parameters. Method signatures, response models, API 2.2 selection and no-retry defaults are unchanged.

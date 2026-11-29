@@ -1,27 +1,32 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
-	kotlin("jvm") version "2.1.20"
-	kotlin("plugin.serialization") version "2.1.20"
-	id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.1"
+	kotlin("jvm") version "2.4.21"
+	kotlin("plugin.serialization") version "2.4.21"
+	id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.2"
 }
 
 group = "com.parseapi"
-version = "1.13.2"
+version = "1.13.3"
 
 repositories {
 	mavenCentral()
 }
 
 dependencies {
-	api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-	api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
+	api(kotlin("stdlib", "2.2.21"))
+	api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+	api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 	testImplementation(kotlin("test"))
 }
 
 // JVM 11 bytecode so Android projects consume it without desugaring surprises.
 kotlin {
 	compilerOptions {
+		// Preserve JVM method names used by already-compiled clients.
+		moduleName.set("parseapi")
+		languageVersion.set(KotlinVersion.KOTLIN_2_2)
 		jvmTarget.set(JvmTarget.JVM_11)
 	}
 }

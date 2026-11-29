@@ -25,8 +25,6 @@ class TaxTest {
   for (field in listOf("", """, "deep":{}""", """, "deep":{"tax":null,"tax_rate":null}""")) {
    val postal = ParseAPI("test") { transport = StubTransport(200, """{"postal":"12345","country":"US"$field}""") }.postal("12345")
    assertNull(postal?.tax)
-   assertNull(postal?.tax?.rate)
-   assertNull(postal?.tax?.rateSpecial)
    val country = ParseAPI("test") { transport = StubTransport(200, """{"country":"DE","name":"Germany","continent":"EU"$field}""") }.country("DE")
    assertNull(country?.tax?.name)
    assertNull(country?.tax?.rate)
