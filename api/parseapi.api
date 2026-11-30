@@ -161,7 +161,13 @@ public final class com/parseapi/Caller {
 	public static final field Companion Lcom/parseapi/Caller$Companion;
 	public final fun getCaller ()Ljava/lang/String;
 	public final fun getCountry ()Ljava/lang/String;
+	public final fun getInternational ()Ljava/lang/String;
+	public final fun getNational ()Ljava/lang/String;
 	public final fun getPhone ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getStateName ()Ljava/lang/String;
+	public final fun getTimezone ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
 	public final fun getValid ()Z
 }
 
@@ -248,9 +254,12 @@ public final class com/parseapi/Carrier {
 	public final fun getCarrier ()Ljava/lang/String;
 	public final fun getCity ()Ljava/lang/String;
 	public final fun getCountry ()Ljava/lang/String;
+	public final fun getInternational ()Ljava/lang/String;
+	public final fun getNational ()Ljava/lang/String;
 	public final fun getPhone ()Ljava/lang/String;
 	public final fun getState ()Ljava/lang/String;
 	public final fun getStateName ()Ljava/lang/String;
+	public final fun getTimezone ()Ljava/lang/String;
 	public final fun getType ()Ljava/lang/String;
 	public final fun getValid ()Z
 }
@@ -3227,15 +3236,21 @@ public final class com/parseapi/Hlr {
 	public static final field Companion Lcom/parseapi/Hlr$Companion;
 	public final fun getConnected ()Ljava/lang/Boolean;
 	public final fun getCountry ()Ljava/lang/String;
+	public final fun getInternational ()Ljava/lang/String;
 	public final fun getLive ()Ljava/lang/Boolean;
 	public final fun getMcc ()Ljava/lang/String;
 	public final fun getMnc ()Ljava/lang/String;
+	public final fun getNational ()Ljava/lang/String;
 	public final fun getNetwork ()Ljava/lang/String;
 	public final fun getOriginalNetwork ()Ljava/lang/String;
 	public final fun getPhone ()Ljava/lang/String;
 	public final fun getRoaming ()Ljava/lang/Boolean;
 	public final fun getRoamingCountry ()Ljava/lang/String;
 	public final fun getRoamingNetwork ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getStateName ()Ljava/lang/String;
+	public final fun getTimezone ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
 	public final fun getValid ()Z
 }
 

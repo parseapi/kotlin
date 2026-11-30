@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.parseapi"
-version = "1.13.3"
+version = "1.14.0"
 
 repositories {
 	mavenCentral()

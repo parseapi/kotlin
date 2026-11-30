@@ -715,6 +715,9 @@ class Carrier private constructor(
 	val type: String? = null,
 	/** Current carrier display name. Null when the probe had no answer. */
 	val carrier: String? = null,
+	val national: String? = null,
+	val international: String? = null,
+	val timezone: String? = null,
 	/** Carrier is a known burner number app. Null when carrier is unknown. */
 	val burner: Boolean? = null,
 	val city: String? = null,
@@ -727,6 +730,12 @@ class Caller private constructor(
 	val phone: String? = null,
 	val valid: Boolean,
 	val country: String? = null,
+	val type: String? = null,
+	val national: String? = null,
+	val international: String? = null,
+	val state: String? = null,
+	val stateName: String? = null,
+	val timezone: String? = null,
 	/**
 	 * CNAM record verbatim (all-caps telco artifact). Null when no record,
 	 * outside NANP, or invalid.
@@ -739,6 +748,12 @@ class Hlr private constructor(
 	val phone: String? = null,
 	val valid: Boolean,
 	val country: String? = null,
+	val type: String? = null,
+	val national: String? = null,
+	val international: String? = null,
+	val state: String? = null,
+	val stateName: String? = null,
+	val timezone: String? = null,
 	/** Assigned to a subscriber at the last check. Null means unconfirmed. */
 	val live: Boolean? = null,
 	/** Handset reachable at the last check. Null means unconfirmed, never no. */
