@@ -8,6 +8,36 @@ import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 
 class CityFoundationTest {
+	@Test fun otherLookupChoicesFollowTheirErrorCode() = runBlocking {
+		val cases = listOf(
+			Triple("""{"code":"ambiguous_company","matches":[{"id":"co_4qjm36kuqrnn","name":"TEEKAY CORP LTD"}]}""", LookupMatch::id, "co_4qjm36kuqrnn"),
+			Triple("""{"code":"ambiguous_state","matches":[{"country":"AR","state":"F","name":"La Rioja","type":null}]}""", LookupMatch::state, "F"),
+			Triple("""{"code":"ambiguous_county","matches":[{"country":"US","state":null,"county":"01129","name":"Washington County"}]}""", LookupMatch::county, "01129"),
+			Triple("""{"code":"ambiguous_emoji","matches":[{"emoji":"#️⃣","name":"Keycap: #"}]}""", LookupMatch::emoji, "#️⃣"),
+		)
+		for ((body, field, value) in cases) {
+			val error = kotlin.test.assertFailsWith<ParseAPIException> { client(StubTransport(409, body)).city("fixture") }
+			assertEquals(value, field.get(requireNotNull(error.matches).single()))
+		}
+		val postal = kotlin.test.assertFailsWith<ParseAPIException> { client(StubTransport(409, """{"code":"ambiguous_postal","countries":["US",null,"gb","GB","XYZ"]}""")).city("fixture") }
+		assertEquals(listOf("US", "GB"), postal.countries)
+	}
+
+	@Test fun selectedCityNeighborsUseTheExactId() = runBlocking {
+		val stub = StubTransport(mutableListOf(
+			ParseAPIResponse(409, """{"code":"ambiguous_city","matches":[{"id":"city_ybw9xzwp7qrq","state":"OR"}]}""", emptyMap()),
+			ParseAPIResponse(200, """{"city":"Portland","country":"US","radius":5,"unit":"km","nearby":[],"next":"/city/page"}""", emptyMap())
+		))
+		val parse = client(stub)
+		val conflict = kotlin.test.assertFailsWith<ParseAPIException> { parse.city("Portland") }
+		val page = parse.cityNearbyId(requireNotNull(conflict.matches?.single()?.id), limit = 1)
+		assertEquals("/city/page", page.next)
+		assertEquals(listOf("2.4.0", "2.4.0"), stub.requests.map { it.headers["X-API-Version"] })
+		assertEquals("/city/id/city_ybw9xzwp7qrq/nearby", URI(stub.requests.last().url).path)
+		assertEquals(mapOf("limit" to "1"), query(stub.requests.last().url))
+	}
+
+
 	private val core = """
 {"id":"city_222222222222","name":"Fixture","country":"JP","distance":0,"distance_mi":0}
 """
@@ -38,8 +68,8 @@ class CityFoundationTest {
 
 	@Test fun routeOptionsRemainOptionalAndEncodeOnlyRequestedControls() = runBlocking {
 		val city=StubTransport(200,rich)
-		client(city).city("Fixture") { country="JP";state="14";type="ward";grain="subdivision";aliases=true;hierarchy=true;ambiguity="error";deep=true;lang="ja" }
-		val exact=mapOf("country" to "JP","state" to "14","type" to "ward","grain" to "subdivision","aliases" to "true","hierarchy" to "true","ambiguity" to "error","deep" to "true","lang" to "ja")
+		client(city).city("Fixture") { country="JP";state="14";type="ward";level="subdivision";aliases=true;hierarchy=true;ambiguity="error";deep=true;lang="ja" }
+		val exact=mapOf("country" to "JP","state" to "14","type" to "ward","level" to "subdivision","aliases" to "true","ambiguity" to "error","lang" to "ja")
 		assertEquals(exact,query(city.requests[0].url))
 		val search=StubTransport(200,"""
 {"q":"Fi","cities":[],"type":"ward","grain":"subdivision","aliases":true}
@@ -51,8 +81,8 @@ class CityFoundationTest {
 		client(nearest).cityNearest(0.0,0.0) { country="JP";state="14";type="ward";grain="subdivision";hierarchy=true;deep=true;lang="ja" }
 		assertEquals(exact - setOf("ambiguity","aliases") + mapOf("lat" to "0","lon" to "0"),query(nearest.requests[0].url))
 		val id=StubTransport(200,rich)
-		client(id).cityId("city_222222222222") { hierarchy=true;deep=true;lang="ja" }
-		assertEquals(mapOf("hierarchy" to "true","deep" to "true","lang" to "ja"),query(id.requests[0].url))
+		client(id).getCity("city_222222222222") { hierarchy=true;deep=true;lang="ja" }
+		assertEquals(mapOf("lang" to "ja"),query(id.requests[0].url))
 		val nearby=StubTransport(200,"""
 {"city":"Fixture","country":"JP","radius":10,"unit":"km","nearby":[]}
 """)

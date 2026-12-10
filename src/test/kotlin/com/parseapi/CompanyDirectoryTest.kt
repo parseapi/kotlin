@@ -6,8 +6,8 @@ import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlin.test.*
 
-private const val DIRECTORY_PROFILE = """{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":{"value":"2006","precision":"year"},"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}"""
-private const val DIRECTORY_SEARCH = """{"companies":[{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"match":{"field":"future-field","value":"0000123","type":"future-scheme","authority":null,"exchange":null,"future":true},"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":{"value":"2006","precision":"year"},"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}],"next":"opaque+/="}"""
+private const val DIRECTORY_PROFILE = """{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":2006,"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}"""
+private const val DIRECTORY_SEARCH = """{"companies":[{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"match":{"field":"future-field","value":"0000123","type":"future-scheme","authority":null,"exchange":null,"future":true},"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":2006,"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}],"next":"opaque+/="}"""
 
 class CompanyDirectoryTest {
  @OptIn(ExperimentalSerializationApi::class)
@@ -28,11 +28,11 @@ class CompanyDirectoryTest {
    ParseAPIResponse(200,DIRECTORY_SEARCH,emptyMap()),ParseAPIResponse(200,DIRECTORY_SEARCH,emptyMap()),
    ))
   val c=ParseAPI("test_key") {transport=stub;retries=0}
-  val profile=c.companyId("co_/ ?") {deep=true}
+  val profile=c.getCompany("co_/ ?") {deep=true}
   assertEquals("0000123",profile?.identifiers?.first()?.value)
   assertEquals("future-status",profile?.status)
   assertTrue(profile.socials!!.isEmpty())
-  assertEquals("year",profile?.founded?.precision)
+  assertEquals(2006,profile?.founded)
   assertNull(profile?.sources?.first()?.updatedAt)
   assertNull(profile?.jurisdiction?.state)
   c.companyId("co_222222222222")
@@ -43,15 +43,15 @@ class CompanyDirectoryTest {
   c.companySearch {domain="https://sub.example.com/a?b=1"}
   c.companySearch {ticker="A/B";exchange="Future Exchange"}
   c.companySearch {identifier="0000123";authority="future:registry"}
-  val expected=listOf("/company/id/co_%2F%20%3F?deep=true","/company/id/co_222222222222",
-   "/company?q=A%20%26%20B&country=US&limit=2&cursor=opaque%2B%2F%3D&deep=true",
+  val expected=listOf("/company/id/co_%2F%20%3F","/company/id/co_222222222222",
+   "/company?q=A%20%26%20B&country=US&limit=2&cursor=opaque%2B%2F%3D",
    "/company?domain=https%3A%2F%2Fsub.example.com%2Fa%3Fb%3D1",
    "/company?ticker=A%2FB&exchange=Future%20Exchange",
    "/company?identifier=0000123&authority=future%3Aregistry")
   assertEquals(expected.size,stub.requests.size)
   stub.requests.zip(expected).forEach {(request,path)->
    assertEquals("https://api.parseapi.com"+path,request.url)
-   assertEquals("2.2.0",request.headers["X-API-Version"])
+   assertEquals("2.4.0",request.headers["X-API-Version"])
   }
  }
  @OptIn(ExperimentalSerializationApi::class)
@@ -62,9 +62,9 @@ class CompanyDirectoryTest {
    assertNull(value?.socials);assertNull(value?.sources);assertNull(value?.founded);assertNull(value?.employees)
    }
   val value=json.decodeFromString<CompanyProfile>("""
-{"id":"co_222222222222","name":"Example","listings":[],"socials":[],"sources":[],"founded":{"value":"spring 2006","precision":"season"}}
+{"id":"co_222222222222","name":"Example","listings":[],"socials":[],"sources":[],"founded":2006}
 """)
-  assertTrue(value.socials!!.isEmpty());assertTrue(value.sources!!.isEmpty());assertEquals("season",value?.founded?.precision)
+  assertTrue(value.socials!!.isEmpty());assertTrue(value.sources!!.isEmpty());assertEquals(2006,value?.founded)
   val empty=json.decodeFromString<CompanySearch>("""
 {"companies":[],"next":null}
 """)
@@ -122,7 +122,7 @@ class CompanyDirectoryTest {
   client.companySearch {query="Example";industry="0700";industryType="sic";deep=false}
   val expected=listOf(
    "/company?country=US", "/company?industry=0700&industry_type=sic",
-   "/company?country=US&industry=0700&industry_type=sic&limit=2&cursor=opaque%2B%2F%3D&deep=true",
+   "/company?country=US&industry=0700&industry_type=sic&limit=2&cursor=opaque%2B%2F%3D",
    "/company?q=Example&industry=0700&industry_type=sic")
   assertEquals(4,stub.requests.size)
   stub.requests.zip(expected).forEach {(request,path)->assertEquals("https://api.parseapi.com"+path,request.url)}

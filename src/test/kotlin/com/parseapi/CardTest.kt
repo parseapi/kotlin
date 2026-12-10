@@ -12,7 +12,7 @@ class CardTest {
 {"bin":"00123456","brand":"future-brand","brand_name":null,"logo":"https://cdn.parseapi.com/card/generic.svg","future":true,"prefix":"001234","issuer":"Fixture Bank","country":null,"type":null,"prepaid":false}
 """)
 		val record = client(stub).card("00 1234-56") { deep = true }
-		assertEquals("https://api.parseapi.com/card/00%201234-56?deep=true", stub.requests[0].url)
+		assertEquals("https://api.parseapi.com/card/00%201234-56", stub.requests[0].url)
 		assertEquals("00123456", record.bin)
 		assertEquals("001234", record?.prefix)
 		assertNull(record?.country)

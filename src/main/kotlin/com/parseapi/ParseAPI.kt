@@ -21,6 +21,21 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Public identity fields of an exact lookup choice. */
+@kotlinx.serialization.Serializable
+class LookupMatch private constructor(
+	val id: String? = null,
+	val name: String? = null,
+	val nameLocal: String? = null,
+	val country: String? = null,
+	val countryName: String? = null,
+	val state: String? = null,
+	val stateName: String? = null,
+	val type: String? = null,
+	val county: String? = null,
+	val emoji: String? = null,
+)
+
 /**
  * Every non-2xx response from the API. Branch on [code], never on the message.
  *
@@ -41,6 +56,10 @@ class ParseAPIException @JvmOverloads constructor(
 
 {
     /** Only present for structured HTTP409 ambiguous_city; no Deep or private fields. */
+    var matches: List<LookupMatch>? = null
+        internal set
+    var countries: List<String>? = null
+        internal set
     var candidates: List<CityAmbiguityCandidate>? = null
         internal set
 }
@@ -248,15 +267,21 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun city(name: String, configure: CityOptions.() -> Unit): City =
 		with(CityOptions().apply(configure)) {
-			get("/city/${enc(name)}", listOf("country" to country, "state" to state) + cityQuery(type, grain, aliases, hierarchy, ambiguity) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep) + listOf("lang" to lang))
+			get("/city/${enc(name)}", listOf("country" to country, "state" to state) + cityQuery(type, level, aliases, ambiguity) + deepQuery(deep) + listOf("lang" to lang))
 		}
 
 	/** Pin or refetch a city by its minted id (city_ + 12 chars). */
+	/** Fetch a city by its stable directory ID. */
+	suspend fun getCity(id: String): City = cityId(id)
+
+	suspend fun getCity(id: String, configure: CityIdOptions.() -> Unit): City =
+		cityId(id, configure)
+
 	suspend fun cityId(id: String): City = cityId(id) {}
 
 	suspend fun cityId(id: String, configure: CityIdOptions.() -> Unit): City =
 		with(CityIdOptions().apply(configure)) {
-			get("/city/id/${enc(id)}", listOf("hierarchy" to if (hierarchy) "true" else null) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep) + listOf("lang" to lang))
+			get("/city/id/${enc(id)}", deepQuery(deep) + listOf("lang" to lang))
 		}
 
 	suspend fun citySearch(query: String): CitySearch =
@@ -264,7 +289,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun citySearch(query: String, configure: CitySearchOptions.() -> Unit): CitySearch =
 		with(CitySearchOptions().apply(configure)) {
-			val parameters = listOf("q" to query, "match" to match, "max_distance" to maxDistance?.toString(), "country" to country, "state" to state, "limit" to limit?.toString()) + cityQuery(type, grain, aliases, hierarchy) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep) + listOf("lang" to lang) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, page, cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation)
+			val parameters = listOf("q" to query, "match" to match, "max_distance" to maxDistance?.toString(), "country" to country, "state" to state, "limit" to limit?.toString()) + cityQuery(type, level, aliases) + deepQuery(deep) + listOf("lang" to lang) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation)
 			if (match != null || maxDistance != null) citySpellingSearch(parameters) else get("/city", parameters)
 		}
 
@@ -272,8 +297,11 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun cityNearest(lat: Double, lon: Double, configure: CityNearestOptions.() -> Unit): CityNearest =
 		with(CityNearestOptions().apply(configure)) {
-			get("/city", listOf("lat" to num(lat), "lon" to num(lon), "country" to country, "state" to state) + cityQuery(type, grain, hierarchy = hierarchy) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep) + listOf("lang" to lang))
+			get("/city", listOf("lat" to num(lat), "lon" to num(lon), "country" to country, "state" to state) + cityQuery(type, level) + deepQuery(deep) + listOf("lang" to lang))
 		}
+
+	suspend fun cityNearbyId(id: String, radius: Double? = null, unit: String? = null, limit: Int? = null, cursor: String? = null, page: Boolean = false, lang: String? = null): CityNearby =
+		get("/city/id/${enc(id)}/nearby", listOf("radius" to radius?.let(::num), "unit" to unit, "limit" to limit?.toString(), "cursor" to cursor, "lang" to lang))
 
 	suspend fun cityNearby(name: String): CityNearby =
 		cityNearby(name) {}
@@ -288,7 +316,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 					"country" to country,
 					"state" to state,
 					"limit" to limit?.toString(),
-				) + cityQuery(type, grain, aliases, hierarchy, ambiguity) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep) + listOf("lang" to lang) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, page, cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation),
+				) + cityQuery(type, level, aliases, ambiguity) + deepQuery(deep) + listOf("lang" to lang) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation),
 			)
 		}
 
@@ -297,7 +325,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun cityList(configure: CityListOptions.() -> Unit): CityList =
 		with(CityListOptions().apply(configure)) {
-			get("/city", listOf("browse" to "true", "country" to country, "state" to state, "limit" to limit?.toString()) + cityQuery(type, grain, hierarchy = hierarchy) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, cursor = cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep) + listOf("lang" to lang))
+			get("/city", listOf("country" to country, "state" to state, "limit" to limit?.toString()) + cityQuery(type, level) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, cursor = cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation) + deepQuery(deep) + listOf("lang" to lang))
 		}
 
 	/** List stored city centers around a coordinate; distances do not infer containment. */
@@ -305,7 +333,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun cityNearbyCoordinates(lat: Double, lon: Double, configure: CityNearbyCoordinatesOptions.() -> Unit): CityNearbyCoordinates =
 		with(CityNearbyCoordinatesOptions().apply(configure)) {
-			get("/city", listOf("lat" to num(lat), "lon" to num(lon), "nearby" to "true", "radius" to radius?.let(::num), "unit" to unit, "country" to country, "state" to state, "limit" to limit?.toString()) + cityQuery(type, grain, hierarchy = hierarchy) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, cursor = cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep) + listOf("lang" to lang))
+			get("/city", listOf("lat" to num(lat), "lon" to num(lon), "nearby" to "true", "radius" to radius?.let(::num), "unit" to unit, "country" to country, "state" to state, "limit" to limit?.toString()) + cityQuery(type, level) + cityCollectionQuery(minPopulation, maxPopulation, bbox, sort, cursor = cursor) + cityExtraQuery(countries, excludeCountries, timezones, minElevation, maxElevation) + deepQuery(deep) + listOf("lang" to lang))
 		}
 
 
@@ -316,13 +344,13 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
     /** Lists reviewed relationships; empty results do not prove absence. */
     suspend fun cityChildren(id: String, configure: CityRelationsOptions.() -> Unit = {}): CityRelations =
-        with(CityRelationsOptions().apply(configure)) { get("/city/id/${enc(id)}/children", listOf("limit" to limit?.toString(), "cursor" to cursor, "hierarchy" to if(hierarchy) "true" else null, "lang" to lang) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep)) }
+        with(CityRelationsOptions().apply(configure)) { get("/city/id/${enc(id)}/children", listOf("limit" to limit?.toString(), "cursor" to cursor, "lang" to lang) + deepQuery(deep)) }
 
     suspend fun cityAncestors(id: String, configure: CityAncestorsOptions.() -> Unit = {}): CityRelations =
-        with(CityAncestorsOptions().apply(configure)) { get("/city/id/${enc(id)}/ancestors", listOf("hierarchy" to if(hierarchy) "true" else null, "lang" to lang) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep)) }
+        with(CityAncestorsOptions().apply(configure)) { get("/city/id/${enc(id)}/ancestors", listOf("lang" to lang) + deepQuery(deep)) }
 
     suspend fun citySiblings(id: String, configure: CityRelationsOptions.() -> Unit = {}): CityRelations =
-        with(CityRelationsOptions().apply(configure)) { get("/city/id/${enc(id)}/siblings", listOf("limit" to limit?.toString(), "cursor" to cursor, "hierarchy" to if(hierarchy) "true" else null, "lang" to lang) + listOf("romanized" to if(romanized) "true" else null) + deepQuery(deep)) }
+        with(CityRelationsOptions().apply(configure)) { get("/city/id/${enc(id)}/siblings", listOf("limit" to limit?.toString(), "cursor" to cursor, "lang" to lang) + deepQuery(deep)) }
 
     /** Great-circle distance between stored centers. Unknown coordinates yield null. */
     suspend fun cityDistance(from: String, to: String): CityDistance = get("/city/id/${enc(from)}/distance/${enc(to)}")
@@ -332,15 +360,15 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	    private fun cityExtraQuery(countries: List<String>?, excludeCountries: List<String>?, timezones: List<String>?, minElevation: Double?, maxElevation: Double?): List<Pair<String, String?>> = listOf(
         "countries" to countries?.joinToString(","), "exclude_countries" to excludeCountries?.joinToString(","), "timezones" to timezones?.joinToString(","), "min_elevation" to minElevation?.let(::num), "max_elevation" to maxElevation?.let(::num),
     )
-	private fun cityCollectionQuery(minPopulation: Long?, maxPopulation: Long?, bbox: String?, sort: String?, page: Boolean = false, cursor: String? = null): List<Pair<String, String?>> = listOf(
+	private fun cityCollectionQuery(minPopulation: Long?, maxPopulation: Long?, bbox: String?, sort: String?, cursor: String? = null): List<Pair<String, String?>> = listOf(
 		"min_population" to minPopulation?.toString(), "max_population" to maxPopulation?.toString(),
 		"bbox" to bbox, "sort" to sort,
-		"page" to if (page) "true" else null, "cursor" to cursor,
+		"cursor" to cursor,
 	)
 
-	private fun cityQuery(type: String?, grain: String?, aliases: Boolean = false, hierarchy: Boolean = false, ambiguity: String? = null): List<Pair<String, String?>> = listOf(
-		"type" to type, "grain" to grain, "aliases" to if (aliases) "true" else null,
-		"hierarchy" to if (hierarchy) "true" else null, "ambiguity" to ambiguity,
+	private fun cityQuery(type: String?, grain: String?, aliases: Boolean = false, ambiguity: String? = null): List<Pair<String, String?>> = listOf(
+		"type" to type, "level" to grain, "aliases" to if (aliases) "true" else null,
+		"ambiguity" to ambiguity,
 	)
 
 	private suspend fun citySpellingSearch(query: List<Pair<String, String?>>): CitySearch {
@@ -519,7 +547,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	/**
 	 * Look up phone status at the last check. Live means assigned and connected means reachable at
-	 * that check. Cached results may be returned. Null means unconfirmed. Deep adds network
+	 * that check. Cached results may be returned. Null means unconfirmed. This check includes network
 	 * diagnostics within the same metered lookup. No automatic retries by default. Use a secret key on your server. App keys return 403.
 	 */
 	suspend fun hlr(number: String): Hlr =
@@ -527,7 +555,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	/**
 	 * Look up phone status at the last check. Live means assigned and connected means reachable at
-	 * that check. Cached results may be returned. Null means unconfirmed. Deep adds network
+	 * that check. Cached results may be returned. Null means unconfirmed. This check includes network
 	 * diagnostics within the same metered lookup. No automatic retries by default. Use a secret key on your server. App keys return 403.
 	 */
 	suspend fun hlr(number: String, configure: HlrOptions.() -> Unit): Hlr =
@@ -548,7 +576,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	suspend fun domain(domain: String): Domain =
 		domain(domain) {}
 
-	/** Check whether a domain is registered. Deep adds registration dates, registrar, status and DNSSEC on paid plans. */
+	/** Check whether a domain is registered. Available registration details include dates, registrar, status and DNSSEC on paid plans. */
 	suspend fun domain(domain: String, configure: DomainOptions.() -> Unit): Domain =
 		with(DomainOptions().apply(configure)) {
 			get("/domain/${enc(domain)}", deepQuery(deep))
@@ -605,7 +633,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun useragent(ua: String, configure: UseragentOptions.() -> Unit): Useragent =
 		with(UseragentOptions().apply(configure)) {
-			get("/useragent", deepQuery(deep), userAgent = ua)
+			get("/useragent", listOf("ua" to ua))
 		}
 
 
@@ -653,20 +681,20 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 
 
-	/** Current local time, UTC by default. With to or targets, offsetless at is source wall time. */
+	/** Current local time, UTC by default. With to, an offsetless datetime is source wall time. */
 	suspend fun time(timezone: String? = null): Time = time(timezone) {}
 
 	suspend fun time(timezone: String? = null, configure: TimeOptions.() -> Unit): Time =
 		with(TimeOptions().apply(configure)) {
 			val source = timeSource(timezone, this)
-			get(timePath(timezone), source + listOf("at" to at, "to" to to, "targets" to timeTargets(targets, to), "disambiguation" to disambiguation) + deepQuery(deep) + listOf("lang" to lang))
+			get(timePath(timezone), source + listOf("datetime" to datetime, "to" to (timeTargets(targets, to) ?: to), "disambiguation" to disambiguation) + deepQuery(deep) + listOf("lang" to lang))
 		}
 
 	suspend fun timeAt(lat: Double, lon: Double): Time = timeAt(lat, lon) {}
 
 	suspend fun timeAt(lat: Double, lon: Double, configure: TimeAtOptions.() -> Unit): Time =
 		with(TimeAtOptions().apply(configure)) {
-			get("/time", listOf("lat" to num(lat), "lon" to num(lon), "at" to at, "to" to to, "targets" to timeTargets(targets, to), "disambiguation" to disambiguation) + deepQuery(deep) + listOf("lang" to lang))
+			get("/time", listOf("lat" to num(lat), "lon" to num(lon), "datetime" to datetime, "to" to (timeTargets(targets, to) ?: to), "disambiguation" to disambiguation) + deepQuery(deep) + listOf("lang" to lang))
 		}
 
 	/** Search serving timezone IDs. Omit query to list all. */
@@ -674,7 +702,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun timeZones(query: String? = null, configure: TimeZonesOptions.() -> Unit): TimeZones =
 		with(TimeZonesOptions().apply(configure)) {
-			get("/time/zones", listOf("q" to query, "country" to country, "area" to area, "offset" to offset, "abbreviation" to abbreviation, "dst" to dst?.toString(), "observes_dst" to observesDst?.toString(), "at" to at, "details" to if (details) "true" else null, "sort" to sort))
+			get("/time/zones", listOf("q" to query, "country" to country, "area" to area, "offset" to offset, "abbreviation" to abbreviation, "dst" to dst?.toString(), "observes_dst" to observesDst?.toString(), "datetime" to datetime, "details" to if (details) "true" else null, "sort" to sort))
 		}
 
 	private fun timeSource(timezone: String?, options: TimeOptions): List<Pair<String, String?>> = with(options) {
@@ -705,7 +733,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun timezone(id: String, configure: TimezoneOptions.() -> Unit): Timezone =
 		with(TimezoneOptions().apply(configure)) {
-			get("/timezone/${enc(id)}", listOf("at" to at, "to" to to) + deepQuery(deep) + listOf("lang" to lang))
+			get("/timezone/${enc(id)}", listOf("datetime" to datetime, "to" to to) + deepQuery(deep) + listOf("lang" to lang))
 		}
 
 	/** Coords in, zone out. */
@@ -714,7 +742,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 	suspend fun timezoneAt(lat: Double, lon: Double, configure: TimezoneAtOptions.() -> Unit): Timezone =
 		with(TimezoneAtOptions().apply(configure)) {
-			get("/timezone", listOf("lat" to num(lat), "lon" to num(lon), "at" to at) + deepQuery(deep) + listOf("lang" to lang))
+			get("/timezone", listOf("lat" to num(lat), "lon" to num(lon), "datetime" to datetime) + deepQuery(deep) + listOf("lang" to lang))
 		}
 
 	suspend fun holiday(country: String): HolidayYear =
@@ -751,7 +779,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		get("/elevation", listOf("lat" to num(lat), "lon" to num(lon)))
 
 	/**
-	 * Resolve the country, state, county and timezone at coordinates. Deep adds terrain and compact
+	 * Resolve the country, state, county and timezone at coordinates. Eligible plans include terrain and compact
 	 * nearest-city context on every plan. The timezone ID stays in core. The nearest city is null when
 	 * none is within 200 km.
 	 */
@@ -759,7 +787,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		point(lat, lon) {}
 
 	/**
-	 * Resolve the country, state, county and timezone at coordinates. Deep adds terrain and compact
+	 * Resolve the country, state, county and timezone at coordinates. Eligible plans include terrain and compact
 	 * nearest-city context on every plan. The timezone ID stays in core. The nearest city is null when
 	 * none is within 200 km.
 	 */
@@ -769,17 +797,17 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		}
 
 	/**
-	 * Get current conditions in metric and imperial units. Paid deep adds specialist current
-	 * measurements, forecasts and related detail. With deep, date selects a past UTC day (YYYY-MM-DD)
-	 * in history alongside current conditions. Date alone does not request history.
+	 * Get current conditions in metric and imperial units. Eligible plans include specialist current
+	 * measurements, forecasts and related detail. A date selects a past UTC day (YYYY-MM-DD)
+	 * in history alongside current conditions.
 	 */
 	suspend fun weather(lat: Double, lon: Double): Weather =
 		weather(lat, lon) {}
 
 	/**
-	 * Get current conditions in metric and imperial units. Paid deep adds specialist current
-	 * measurements, forecasts and related detail. With deep, date selects a past UTC day (YYYY-MM-DD)
-	 * in history alongside current conditions. Date alone does not request history.
+	 * Get current conditions in metric and imperial units. Eligible plans include specialist current
+	 * measurements, forecasts and related detail. A date selects a past UTC day (YYYY-MM-DD)
+	 * in history alongside current conditions.
 	 */
 	suspend fun weather(lat: Double, lon: Double, configure: WeatherOptions.() -> Unit): Weather =
 		with(WeatherOptions().apply(configure)) {
@@ -807,6 +835,9 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	suspend fun emojiCatalog(configure: EmojiCatalogOptions.() -> Unit): EmojiCatalog = with(EmojiCatalogOptions().apply(configure)) {
 		get("/emoji/catalog", listOf("lang" to lang, "category" to category, "subcategory" to subcategory, "version" to version, "max_version" to maxVersion, "include_skin_tones" to includeSkinTones?.toString()))
 	}
+	suspend fun emojiConvert(text: String, direction: String): EmojiConversion =
+		emojiConvert(text, direction, "cldr")
+
 	suspend fun emojiConvert(text: String, direction: String, shortcodeSource: String): EmojiConversion =
 		get("/emoji/convert", listOf("text" to text,"direction" to direction,"shortcode_source" to shortcodeSource))
 
@@ -847,14 +878,22 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		get("/address", listOf("q" to query, "country" to country, "postal" to postal, "city" to city, "state" to state, "ip" to ip))
 	}
 
+	@Deprecated("Use companySearch and getCompany.")
 	suspend fun company(number: String): Company = company(number) {}
+	@Deprecated("Use companySearch and getCompany.")
 	suspend fun company(number: String, configure: CompanyOptions.() -> Unit): Company = with(CompanyOptions().apply(configure)) {
 		get("/company/${enc(number)}", listOf("country" to country) + deepQuery(deep) + listOf("lang" to lang))
 	}
 
-	/** Directory profile by stable co_ ID; national company-number validation remains company. */
+	/** Directory profile by stable co_ ID. */
+	/** Fetch a company by its stable directory ID. */
+	suspend fun getCompany(id: String): CompanyProfile = companyId(id)
+
+	suspend fun getCompany(id: String, configure: CompanyIdOptions.() -> Unit): CompanyProfile =
+		companyId(id, configure)
+
 	suspend fun companyId(id: String): CompanyProfile = companyId(id) {}
-	/** Deep adds detail in the same pooled request, with no hidden lookup. */
+	/** Available detail is included in the same request, with no hidden lookup. */
 	suspend fun companyId(id: String, configure: CompanyIdOptions.() -> Unit): CompanyProfile = with(CompanyIdOptions().apply(configure)) {
 		get("/company/id/${enc(id)}", deepQuery(deep))
 	}
@@ -888,14 +927,19 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	private suspend inline fun <reified T> post(path: String, body: String, query: List<Pair<String, String?>> = emptyList()): T =
 		json.decodeFromString(fetch(path, query, null, body))
 
-	private suspend fun fetch(path: String, query: List<Pair<String, String?>>, userAgent: String?, body: String? = null): String {
+	private suspend fun fetch(path: String, parameters: List<Pair<String, String?>>, userAgent: String?, body: String? = null): String {
+		val query = parameters.filterNot { (name, _) -> name == "deep" || name == "details" || name == "page" }
 		var requestBody = body
 		var url = baseUrl + path
 		val pairs = query.mapNotNull { (name, value) -> value?.let { "$name=${enc(it)}" } }
 		if (pairs.isNotEmpty()) url += "?" + pairs.joinToString("&")
 
-		if (requestBody == null && path in listOf("/email/verify", "/emoji/parse", "/emoji/convert")) {
-			val field = if (path == "/email/verify") "email" else "text"
+		if (requestBody == null && path in listOf("/email/verify", "/emoji/parse", "/emoji/convert", "/useragent")) {
+			val field = when (path) {
+				"/email/verify" -> "email"
+				"/useragent" -> "ua"
+				else -> "text"
+			}
 			val value = query.firstOrNull { it.first == field }?.second
 			if (value != null && (url.length > 8000 || !Charsets.UTF_8.newEncoder().canEncode(value))) {
 				requestBody = buildJsonObject { put(field, JsonPrimitive(value)) }.toString()
@@ -913,7 +957,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		}
 		val request = ParseAPIRequest(url, headers, if (!timeoutConfigured && path.startsWith("/stack/")) 35_000 else timeoutMs, if (requestBody == null) "GET" else "POST", requestBody)
 
-		val retryLimit = retries ?: defaultRetries(path, query)
+		val retryLimit = retries ?: defaultRetries(path, parameters)
 		var attempt = 0
 		while (true) {
 			currentCoroutineContext().ensureActive()
@@ -954,12 +998,19 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 				field("request_id"),
 				retryAfter,
 			)
+			if (response.status == 409 && body != null) {
+				if (error.code == "ambiguous_postal") {
+					error.countries = (body["countries"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content }?.filter { Regex("[A-Z]{2}").matches(it) }
+				} else {
+					error.matches = (body["matches"] as? JsonArray)?.let { lookupMatches(error.code, it) }
+				}
+			}
             if (response.status == 409 && error.code == "ambiguous_city") {
                 error.candidates = (body?.get("candidates") as? JsonArray)?.take(2)?.mapNotNull { value ->
                     val row = value as? JsonObject ?: return@mapNotNull null
                     val id = (row["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
                     val objectType = (row["object"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-                    if (id == null || !Regex("city_[a-z0-9]{12}").matches(id) || objectType != "city") return@mapNotNull null
+                    if (id == null || !Regex("city_[a-z0-9]{12}").matches(id) || ("object" in row && objectType != "city")) return@mapNotNull null
                     val safe = buildJsonObject {
                         put("id", id); put("object", "city")
                         for (key in listOf("name", "name_local", "country", "country_name", "state", "state_name", "type")) {
@@ -971,6 +1022,38 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
                 }
             }
             throw error
+		}
+	}
+
+	private fun lookupMatches(code: String, rows: JsonArray): List<LookupMatch>? {
+		val fields = when (code) {
+			"ambiguous_city" -> listOf("id", "name", "name_local", "country", "country_name", "state", "state_name", "type")
+			"ambiguous_company" -> listOf("id", "name")
+			"ambiguous_state" -> listOf("country", "state", "name", "type")
+			"ambiguous_county" -> listOf("country", "state", "county", "name")
+			"ambiguous_emoji" -> listOf("emoji", "name")
+			else -> return null
+		}
+		val choices = if (code == "ambiguous_city" || code == "ambiguous_company") rows.take(2) else rows
+		return choices.mapNotNull { item ->
+			val row = item as? JsonObject ?: return@mapNotNull null
+			if (code == "ambiguous_city") {
+				val id = (row["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+				if (!Regex("city_[23456789abcdefghjkmnpqrstuvwxyz]{12}").matches(id) || ("object" in row && (row["object"] as? JsonPrimitive)?.contentOrNull != "city")) return@mapNotNull null
+			}
+			val choice = buildJsonObject {
+				for (key in fields) {
+					val value = row[key] as? JsonPrimitive
+					if (code == "ambiguous_city" && key != "id") {
+						if (value?.isString == true && value.content.length <= 255) put(key, value)
+						continue
+					}
+					val nullable = (code == "ambiguous_state" && key == "type") || (code == "ambiguous_county" && key == "state")
+					if (value == null || (!value.isString && !(nullable && value.contentOrNull == null))) return@mapNotNull null
+					put(key, value)
+				}
+			}
+			json.decodeFromJsonElement(LookupMatch.serializer(), choice)
 		}
 	}
 
@@ -1006,7 +1089,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	companion object {
 		const val VERSION = "1.14.0"
 		// The response types' wire contract. Changes require a reviewed major SDK release.
-		private const val API_VERSION = "2.2.0"
+		private const val API_VERSION = "2.4.0"
 		private val RETRY_STATUS = setOf(429, 500, 502, 503, 504)
 		private const val RETRY_AFTER_CAP_MS = 5_000L
 	}

@@ -119,7 +119,7 @@ class UrlMappingTest {
 {"latitude":36.07,"longitude":-79.79}
 """)
 		client(stub).point(36.07, -79.79) { this.deep = true }
-		assertEquals("https://api.parseapi.com/point?lat=36.07&lon=-79.79&deep=true", stub.requests[0].url)
+		assertEquals("https://api.parseapi.com/point?lat=36.07&lon=-79.79", stub.requests[0].url)
 	}
 
 	@Test
@@ -200,12 +200,13 @@ class HeadersTest {
 	}
 
 	@Test
-	fun useragentReplacesUa() = runBlocking {
+	fun useragentKeepsSdkIdentity() = runBlocking {
 		val stub = StubTransport(200, """
 {"useragent":"x","bot":false,"mobile":false}
 """)
 		client(stub).useragent("SomeAgent/1.0")
-		assertEquals("SomeAgent/1.0", stub.requests[0].headers["User-Agent"])
+		assertEquals("parseapi-kotlin/${ParseAPI.VERSION}", stub.requests[0].headers["User-Agent"])
+		assertEquals("ua=SomeAgent%2F1.0", java.net.URI(stub.requests[0].url).rawQuery)
 	}
 }
 
@@ -398,11 +399,11 @@ class TimeTest {
 		assertFailsWith<IllegalArgumentException> { parse.time("UTC") { targets = listOf("UTC"); to = "UTC" } }
 		assertTrue(stub.requests.isEmpty())
 		val result = parse.time("UTC") { targets = listOf("UTC", "Asia/Tokyo", "UTC") }
-		assertEquals("https://api.parseapi.com/time/UTC?targets=UTC%2CAsia%2FTokyo%2CUTC", stub.requests.last().url)
+		assertEquals("https://api.parseapi.com/time/UTC?to=UTC%2CAsia%2FTokyo%2CUTC", stub.requests.last().url)
 		assertEquals(2, result.targets?.size)
 		assertEquals(0L, result.targets?.last()?.unix)
 		parse.timeAt(0.0, 0.0) { targets = listOf("UTC", "Asia/Tokyo", "UTC") }
-		assertEquals("https://api.parseapi.com/time?lat=0&lon=0&targets=UTC%2CAsia%2FTokyo%2CUTC", stub.requests.last().url)
+		assertEquals("https://api.parseapi.com/time?lat=0&lon=0&to=UTC%2CAsia%2FTokyo%2CUTC", stub.requests.last().url)
 		for (body in listOf("{}", """
 {"targets":null}
 """)) assertNull(client(StubTransport(200, body)).time("UTC").targets)
@@ -423,9 +424,9 @@ class TimeTest {
 		val parse = client(stub)
 		for (mode in listOf("compatible", "earlier", "later", "reject")) {
 			parse.time("America/New_York") { at = "2026-11-01T01:30:00"; to = "UTC"; disambiguation = mode }
-			assertEquals("https://api.parseapi.com/time/America%2FNew_York?at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=$mode", stub.requests.last().url)
+			assertEquals("https://api.parseapi.com/time/America%2FNew_York?datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=$mode", stub.requests.last().url)
 			parse.timeAt(40.71, -74.01) { at = "2026-11-01T01:30:00"; to = "UTC"; disambiguation = mode }
-			assertEquals("https://api.parseapi.com/time?lat=40.71&lon=-74.01&at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=$mode", stub.requests.last().url)
+			assertEquals("https://api.parseapi.com/time?lat=40.71&lon=-74.01&datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=$mode", stub.requests.last().url)
 		}
 	}
 	@Test fun clocksKeepEpochZeroAndNulls() = runBlocking {
@@ -435,21 +436,21 @@ class TimeTest {
 		assertEquals(-17762, historical?.offsetSeconds)
 		assertEquals(-296, historical?.offsetMinutes)
 		val stub = StubTransport(200, """
-{"timezone":"UTC","at":"1970-01-01T00:00:00+00:00","unix":0,"to":{"timezone":"UTC","offset":"+00:00","dst":false,"at":"1970-01-01T00:00:00+00:00","unix":0,"offset_minutes":0}}
+{"timezone":"UTC","at":"1970-01-01T00:00:00+00:00","unix":0,"to":[{"timezone":"UTC","offset":"+00:00","dst":false,"at":"1970-01-01T00:00:00+00:00","unix":0,"offset_minutes":0}]}
 """)
 		val parse = client(stub)
 		val clock: Time = parse.time()
 		assertEquals("https://api.parseapi.com/time", stub.requests[0].url)
 		assertEquals(0L, clock.unix)
-		assertEquals(0L, clock.to?.unix)
+		assertEquals(0L, clock.to?.firstOrNull()?.unix)
 		parse.time("America/New_York") { at = "2026-09-05T15:00:00"; to = "Asia/Tokyo" }
-		assertEquals("https://api.parseapi.com/time/America%2FNew_York?at=2026-09-05T15%3A00%3A00&to=Asia%2FTokyo", stub.requests[1].url)
+		assertEquals("https://api.parseapi.com/time/America%2FNew_York?datetime=2026-09-05T15%3A00%3A00&to=Asia%2FTokyo", stub.requests[1].url)
 		parse.timeAt(0.0, 0.0) { at = "1970-01-01T00:00:00Z"; to = "UTC" }
-		assertEquals("https://api.parseapi.com/time?lat=0&lon=0&at=1970-01-01T00%3A00%3A00Z&to=UTC", stub.requests[2].url)
+		assertEquals("https://api.parseapi.com/time?lat=0&lon=0&datetime=1970-01-01T00%3A00%3A00Z&to=UTC", stub.requests[2].url)
 		val unknown = client(StubTransport(200, """
 {"timezone":null,"at":null,"unix":null,"to":null}
 """)).timeAt(0.0, 0.0)
-		assertNull(unknown.at)
+		assertNull(unknown.datetime)
 		assertNull(unknown.unix)
 		assertNull(unknown.to)
 	}

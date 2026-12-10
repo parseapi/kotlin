@@ -36,7 +36,8 @@ class CityCanonicalTest {
         client(stub).cityAncestors(id);assertEquals("/city/id/$id/ancestors",URI(stub.requests.last().url).path)
         client(stub).citySiblings(id);assertEquals("/city/id/$id/siblings",URI(stub.requests.last().url).path)
         for(value in listOf("0","null")) {
-            val distance=StubTransport(200,"""{"object":"city_distance","from":"$id","to":"$id","distance":$value,"distance_mi":$value,"method":"great_circle"}""")
+            val marker = if (value == "0") "\"object\":\"city_distance\"," else ""
+            val distance=StubTransport(200,"""{${marker}"from":"$id","to":"$id","distance":$value,"distance_mi":$value,"method":"great_circle"}""")
             assertEquals(if(value=="0") 0.0 else null,client(distance).cityDistance(id,id).distance)
             assertTrue(query(distance).isEmpty())
         }
@@ -45,7 +46,8 @@ class CityCanonicalTest {
     @Test fun bounded409ChoicesAndOtherErrorsUnchanged() = runBlocking {
         for((status,code,present) in listOf(Triple(409,"ambiguous_city",true),Triple(400,"ambiguous_city",false),Triple(409,"invalid_request",false),Triple(429,"rate_limited",false))) {
             val safe="""{"id":"$id","object":"city","name":"Vienna","state":null,"population":99}"""
-            val stub=StubTransport(mutableListOf(ParseAPIResponse(status,"""{"code":"$code","message":"Choose","candidates":[$safe,$safe,$safe]}""",mapOf("retry-after" to "60"))))
+            val unmarked = safe.replace(""""object":"city",""", "")
+            val stub=StubTransport(mutableListOf(ParseAPIResponse(status,"""{"code":"$code","message":"Choose","candidates":[$safe,$unmarked,$safe]}""",mapOf("retry-after" to "60"))))
             val error=assertFailsWith<ParseAPIException> { client(stub).city("Vienna") { ambiguity="error" } }
             assertEquals(code,error.code);assertEquals("60",error.retryAfter);assertEquals(1,stub.requests.size)
             assertEquals(present,error.candidates!=null);if(present) { assertEquals(2,error.candidates!!.size);assertEquals("Vienna",error.candidates!!.first().name);assertNull(error.candidates!!.first().state) }
@@ -53,12 +55,16 @@ class CityCanonicalTest {
     }
 
     @Test fun reviewedRomanizedOptInAndNull() = runBlocking {
-        val stub=StubTransport(200,"""{"id":"city_7aj899nvwyku","object":"city","name_romanized":"Kitakyūshū","romanization_language":"ja-Latn","name":"Fixture city","country":"JP"}""");val row=client(stub).cityId(id){romanized=true};assertEquals("Kitakyūshū",row.nameRomanized);assertEquals("ja-Latn",row.romanizationLanguage);assertEquals(mapOf("romanized" to "true"),query(stub))
+        val stub=StubTransport(200,"""{"id":"city_7aj899nvwyku","object":"city","name_romanized":"Kitakyūshū","romanization_language":"ja-Latn","name":"Fixture city","country":"JP"}""");val row=client(stub).cityId(id){romanized=true};assertEquals("Kitakyūshū",row.nameRomanized);assertEquals("ja-Latn",row.romanizationLanguage);assertEquals(emptyMap<String,String>(),query(stub))
         val unknown=StubTransport(200,"""{"id":"city_7aj899nvwyku","object":"city","name_romanized":null,"romanization_language":null,"name":"Fixture city","country":"JP"}""");assertNull(client(unknown).cityId(id){romanized=true}.nameRomanized)
     }
 
 
     @Test fun spellingRouteAdaptsClassicEnvelopeOnly() = runBlocking {
+        val named = client(StubTransport(200, """{"q":"Viena","match":"fuzzy","cities":[],"next_cursor":"next-page"}""")).citySearch("Viena") { match = "fuzzy" }
+        assertEquals("fuzzy", named.match)
+        assertEquals("next-page", named.nextCursor)
+        assertTrue(named.cities.isEmpty())
         val stub=StubTransport(200,"""{"object":"list","q":"Viena","data":[{"id":"$id","object":"city","name":"Vienna","country":"AT"}],"has_more":false,"url":"/city/search","next_cursor":null}""")
         val classic=client(stub).citySearch("Viena") { match="fuzzy";maxDistance=1 }
         assertEquals("Vienna",classic.cities.first().name);assertEquals("Viena",classic.q);assertEquals("/city/search",URI(stub.requests.last().url).path)

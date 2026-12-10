@@ -57,13 +57,13 @@ fun main(): Unit = runBlocking {
 	expectOk("countryStates", { parse.countryStates("US") }) { if (it.states.size >= 50) null else "too few states" }
 	expectOk("state", { parse.state("NC") { this.country = "US" } }) { if (it.name == "North Carolina") null else "wrong name" }
 	expectOk("stateDistricts", { parse.stateDistricts("NC") { this.country = "US" } }) { if (it.districts.isNotEmpty()) null else "no districts" }
-	expectOk("district", { parse.district("37081") }) { if (it.name.contains("Guilford")) null else "wrong district" }
+	expectOk("district", { parse.district("37081") }) { if (it.name?.contains("Guilford") == true) null else "wrong district" }
 
 	var cityId: String? = null
-	expectOk("city", { parse.city("charlotte") { this.country = "US" } }) {
+	expectOk("city", { parse.city("charlotte") { country = "US"; state = "NC" } }) {
 		when {
 			it.name != "Charlotte" -> "wrong city"
-			!it.id.startsWith("city_") -> "missing id"
+			it.id?.startsWith("city_") != true -> "missing id"
 			else -> {
 				cityId = it.id
 				null
@@ -91,20 +91,20 @@ fun main(): Unit = runBlocking {
 	expectOk("carrier junk free", { parse.carrier("555-0100") }) { if (!it.valid) null else "expected invalid" }
 	expectOk("caller junk free", { parse.caller("555-0100") }) { if (!it.valid) null else "expected invalid" }
 	expectOk("hlr junk free", { parse.hlr("555-0100") }) { if (!it.valid) null else "expected invalid" }
-	expectOk("domain", { parse.domain("gmail.com") }) { if (it.available == false) null else "gmail registration is unknown or unregistered" }
+	expectOk("domain", { parse.domain("gmail.com") }) { if (it.registered == true) null else "gmail registration is unknown or unregistered" }
 	expectOk("asn", { parse.asn("AS13335") }) { if (it.asn == 13335L) null else "wrong ASN" }
 	expectOk("dns", { parse.dns("example.com") { type = "A" } }) { if (it.records.any { record -> record.type == "A" }) null else "no A records" }
 	expectOk("mx", { parse.mx("gmail.com") }) { if (it.mx.isNotEmpty()) null else "no mx" }
 	expectOk("useragent", {
 		parse.useragent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-	}) { if (it.browser?.name == "Chrome") null else "browser ${it.browser?.name}" }
+	}) { if (it.client?.name == "Chrome") null else "browser ${it.client?.name}" }
 	expectOk("language", { parse.language("en") }) { if (it.language == "en" && it.name == "English") null else "wrong language" }
 	expectOk("name", { parse.name("BILLY O'SHALL") }) { if (it.name == "Billy O'Shall" && it.valid) null else "wrong name" }
 	expectOk("timezone", { parse.timezone("America/New_York") }) { if (it.offset == "-04:00" || it.offset == "-05:00") null else "offset ${it.offset}" }
 	expectOk("timezoneAt", { parse.timezoneAt(40.7128, -74.006) }) { if (it.timezone == "America/New_York") null else "zone ${it.timezone}" }
 	expectOk("holiday", { parse.holiday("US") }) { if (it.holidays.size > 5) null else "too few holidays" }
-	expectOk("holidayDate", { parse.holidayDate("US", "2026-12-25") }) { if (it.holiday?.name == "Christmas Day") null else "not christmas" }
-	expectOk("holiday null (not a holiday)", { parse.holidayDate("US", "2026-08-12") }) { if (it.holiday == null) null else "expected null" }
+	expectOk("holidayDate", { parse.holidayDate("US", "2026-12-25") }) { if (it.holidays.any { h -> h.name == "Christmas Day" }) null else "not christmas" }
+	expectOk("holiday null (not a holiday)", { parse.holidayDate("US", "2026-08-12") }) { if (it.holidays.isEmpty()) null else "expected null" }
 	expectOk("elevation", { parse.elevation(35.2271, -80.8431) }) { if (it.elevation != null) null else "no elevation" }
 	expectOk("point", { parse.point(36.0726, -79.792) }) { if (it.country == "US") null else "country ${it.country}" }
 	expectOk("weather", { parse.weather(40.7128, -74.006) }) { if (it.station?.id != null) null else "no station" }
@@ -112,7 +112,7 @@ fun main(): Unit = runBlocking {
 	expectOk("emojiSearch", { parse.emojiSearch("fire") { this.limit = 5 } }) { if (it.emojis.isNotEmpty()) null else "no results" }
 
 	// Requested Point details share the root response with its coordinates.
-	expectOk("point deep root", { parse.point(36.0726, -79.792) { this.deep = true } }) {
+	expectOk("point country", { parse.point(36.0726, -79.792) }) {
 		if (it.latitude == 36.0726 && it.longitude == -79.792 && it.country == "US") null else "wrong root point fields"
 	}
 

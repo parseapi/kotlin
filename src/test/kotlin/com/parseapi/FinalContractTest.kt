@@ -88,7 +88,7 @@ class FinalContractTest {
         val a = ParseAPI("test") { transport = address }.address("123 Main St") { country = "US"; deep = true }
         assertTrue(a.valid)
         a
-        assertTrue(address.requests.single().url.endsWith("/address/123%20Main%20St?country=US&deep=true"))
+        assertTrue(address.requests.single().url.endsWith("/address/123%20Main%20St?country=US"))
         val search = StubTransport(200, """
 {"q":"123 Main","addresses":[{"address":"123 Main St","postal":"28202"}]}
 """)
@@ -100,7 +100,7 @@ class FinalContractTest {
 """)
         val c = ParseAPI("test") { transport = company }.company("01234567") { country = "GB"; deep = true }
         assertNull(c.activity)
-        assertTrue(company.requests.single().url.endsWith("/company/01234567?country=GB&deep=true"))
+        assertTrue(company.requests.single().url.endsWith("/company/01234567?country=GB"))
     }
 
     @Test
@@ -117,11 +117,11 @@ class FinalContractTest {
         assertEquals(80.0, result.history!!.highF)
         assertTrue(weather.requests.single().url.contains("date=2026-09-01"))
         val timezone = StubTransport(200, """
-{"timezone":"America/New_York","at":"2026-09-05T09:00:00-04:00","to":{"timezone":"Europe/London","offset":"+01:00","dst":true,"at":"2026-09-05T14:00:00+01:00","offset_minutes":60}}
+{"timezone":"America/New_York","at":"2026-09-05T09:00:00-04:00","to":[{"timezone":"Europe/London","offset":"+01:00","dst":true,"at":"2026-09-05T14:00:00+01:00","offset_minutes":60}]}
 """)
         val zone = ParseAPI("test") { transport = timezone }.timezone("America/New_York") { at = "2026-09-05T09:00:00"; to = "Europe/London" }
-        assertEquals("2026-09-05T14:00:00+01:00", zone.to!!.at)
-        assertEquals(60, zone.to!!?.offsetMinutes)
+        assertEquals("2026-09-05T14:00:00+01:00", zone.to!!.single().datetime)
+        assertEquals(60, zone.to!!.single().offsetMinutes)
         assertTrue(timezone.requests.single().url.endsWith("to=Europe%2FLondon"))
     }
 

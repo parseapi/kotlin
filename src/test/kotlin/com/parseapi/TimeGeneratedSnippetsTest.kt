@@ -62,7 +62,7 @@ println(result)
 }
 
  assertEquals(3,stub.requests.size)
- val paths=listOf("/time?iata=JFK&deep=true","/time/zones?country=US&dst=false&observes_dst=true&details=true&sort=offset&at=2026-01-01T00:00:00Z","/time?city=Paris&country=FR&at=2026-09-24T12:00:00Z&targets=UTC,Asia/Tokyo&deep=true&disambiguation=reject")
+ val paths=listOf("/time?iata=JFK","/time/zones?country=US&dst=false&observes_dst=true&sort=offset&datetime=2026-01-01T00:00:00Z","/time?city=Paris&country=FR&datetime=2026-09-24T12:00:00Z&to=UTC,Asia/Tokyo&disambiguation=reject")
  for ((request,path) in stub.requests.zip(paths)) {
   val url=java.net.URI(request.url);val expected=java.net.URI(path)
   assertEquals(expected.path,url.path)

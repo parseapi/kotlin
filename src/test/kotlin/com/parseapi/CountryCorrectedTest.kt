@@ -20,7 +20,7 @@ class CountryCorrectedTest {
 """)
   assertNull(c.nameFull);assertNull(c.demonym);assertEquals(0.0,c.capital?.latitude);assertNull(c.capital?.longitude);assertEquals(0.0,c.tax?.rate);assertEquals(0L,c.population)
  }
- @Test fun actualAntarcticaNullArray(){val c=codec.decodeFromString<Country>(javaClass.getResource("/country-aq.json")!!.readText());assertEquals(emptyList(),c.languages);assertEquals("Antarctica",c.nameFull);assertEquals(0L,c.population);assertNull(c.currency);assertNull(c.currencyName);assertNull(c.currencySymbol)}
+ @Test fun actualAntarcticaNullArray(){val c=codec.decodeFromString<Country>(javaClass.getResource("/country-aq.json")!!.readText());assertNull(c.languages);assertEquals("Antarctica",c.nameFull);assertEquals(0L,c.population);assertNull(c.currency);assertNull(c.currencyName);assertNull(c.currencySymbol)}
  @Test fun nestedObjectsAndFlag(){
   val us=codec.decodeFromString<Country>(javaClass.getResource("/country-corrected.json")!!.readText());assertEquals("🇺🇸",us.flag);assertEquals("Washington, D.C.",us.capital?.name);assertEquals(38.89,us.capital?.latitude);assertEquals(-77.05,us.capital?.longitude);assertNotNull(us.tax);assertNull(us.tax?.name);assertNull(us.tax?.rate)
   val de=codec.decodeFromString<Country>(javaClass.getResource("/country-de.json")!!.readText());assertEquals("VAT",de.tax?.name);assertEquals(19.0,de.tax?.rate)

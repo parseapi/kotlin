@@ -5,6 +5,12 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 @OptIn(ExperimentalSerializationApi::class)
 class NaturalContractTest {
+ @Test fun useragent24DecodesClientAndBothArchitectures() {
+  val result = Json.decodeFromString<Useragent>("""{"useragent":"fixture","client":{"name":"Chrome","type":"browser","version":"131","category":null,"vendor":null,"url":null,"engine":{"name":"Blink","version":"131"},"brands":[]},"device":{"type":"desktop","architecture":"arm64","touchscreen":false},"os":{"name":"Linux","platform":"x64","version":null},"bot":false,"mobile":false,"headless":false}""")
+  assertEquals("131", result.client?.engine?.version)
+  assertEquals("arm64", result.device?.architecture)
+  assertEquals("x64", result.os?.platform)
+ }
  @Test fun approvedPayloadsDecodeAtNaturalHomes() {
   val codec=Json{ignoreUnknownKeys=true;coerceInputValues=true;namingStrategy=JsonNamingStrategy.SnakeCase}
   val rows=Json.parseToJsonElement(javaClass.getResource("/approved-2.1.json")!!.readText()).jsonArray
@@ -24,7 +30,7 @@ else->error("Unknown fixture")}
    for(path in obj.getValue("fields").jsonArray.map{it.jsonPrimitive.content}) {
     // Historical State ISO inputs re-encode using the current canonical key.
     val encodedPath=if(obj.getValue("product").jsonPrimitive.content=="state" && path=="iso_subdivision") "iso_code" else path
-    val want=field(body,path);val got=field(encoded,encodedPath);val message=obj.getValue("id").toString()+":"+path
+    val original=field(body,path);val want=if(path=="asn" && original is JsonPrimitive && original.isString) JsonPrimitive(original.content.removePrefix("AS").toLong()) else original;val got=field(encoded,encodedPath);val message=obj.getValue("id").toString()+":"+path
     if(want is JsonPrimitive && !want.isString && want.doubleOrNull!=null && got is JsonPrimitive && !got.isString)assertEquals(want.doubleOrNull,got.doubleOrNull,message) else assertEquals(want,got,message)
    }
   }

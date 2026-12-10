@@ -12,8 +12,8 @@ class CountyTest {
   val stub=StubTransport(200,"""{"county":"08031","name":"Denver County","country":"US","type":"county","population":0}""")
   val county=ParseAPI("test"){transport=stub}.county("Denver County"){country="US";state="CO";deep=true}
   assertEquals("08031",county.county);assertEquals("08031",county.district);assertEquals(0L,county.population)
-  assertEquals(1,stub.requests.size);assertTrue(stub.requests.single().url.endsWith("/county/Denver%20County?country=US&state=CO&deep=true"))
-  assertEquals("2.2.0",stub.requests.single().headers["X-API-Version"])
+  assertEquals(1,stub.requests.size);assertTrue(stub.requests.single().url.endsWith("/county/Denver%20County?country=US&state=CO"))
+  assertEquals("2.4.0",stub.requests.single().headers["X-API-Version"])
   val listing=StubTransport(200,"""{"state":"CO","country":"US","counties":[{"county":"08031","name":"Denver County","population":0}]}""")
   val result=ParseAPI("test"){transport=listing}.stateCounties("CO"){country="US"}
   assertEquals("08031",result.counties.single().county);assertEquals(1,result.districts.size)

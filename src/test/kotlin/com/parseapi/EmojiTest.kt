@@ -6,6 +6,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.*
 
 class EmojiTest {
+ @Test fun optionalVariantEncodings() {
+  val choices = Json.decodeFromString<List<EmojiVariant>>("""[{"emoji":"🤝🏻","tones":["light"],"unicode":"1F91D 1F3FB","hex":"1F91D-1F3FB"},{"emoji":"🫱🏻‍🫲🏿","tones":["light","dark"]}]""")
+  assertEquals("1F91D 1F3FB", choices[0].unicode)
+  assertEquals("1F91D-1F3FB", choices[0].hex)
+  assertNull(choices[1].hex)
+  assertNull(choices[1].unicode)
+ }
+
  @Test fun actualArtwork() = runBlocking {
   val fixture=Json.parseToJsonElement(javaClass.getResource("/emoji-artwork.json")!!.readText()).jsonObject
   val metadata=ParseAPI("test") {transport=StubTransport(200,"""{"metadata":${fixture["metadata"]},"total":0,"emojis":[],"forms":{},"shortcodes":{},"legacy":{}}""")}.emojiCatalog().metadata
@@ -39,8 +47,8 @@ class EmojiTest {
   assertEquals("👍",result.emojis[0]?.base);assertEquals(listOf("dark"),result.emojis[0]?.variants?.first()?.tones)
   assertEquals("GET",parse.requests[0].method)
   assertNull(parse.requests[0].body)
-  assertEquals("https://api.parseapi.com/emoji/parse?text=x%20%F0%9F%91%8D%F0%9F%8F%BF%20%F0%9F%91%8D%F0%9F%8F%BF&deep=true&lang=fr",parse.requests[0].url)
-  assertEquals("2.2.0",parse.requests[0].headers["X-API-Version"])
+  assertEquals("https://api.parseapi.com/emoji/parse?text=x%20%F0%9F%91%8D%F0%9F%8F%BF%20%F0%9F%91%8D%F0%9F%8F%BF&lang=fr",parse.requests[0].url)
+  assertEquals("2.4.0",parse.requests[0].headers["X-API-Version"])
   val categories=ParseAPI("test") {transport=StubTransport(200,"""
 {"categories":[{"category":"People & Body","subcategories":["hand-fingers-closed"]}]}
 """)}.emojiCategories()
@@ -76,6 +84,8 @@ class EmojiTest {
 {"text":"🐈","unresolved":[]}
 """)
   assertEquals("🐈",ParseAPI("test") {transport=conversion}.emojiConvert(":cat:","to_emoji","cldr").text)
+  assertEquals("🐈", ParseAPI("test") { transport = conversion }.emojiConvert(":cat:", "to_emoji").text)
+  kotlin.test.assertTrue(conversion.requests.last().url.contains("shortcode_source=cldr"))
   assertEquals("GET",conversion.requests[0].method)
   assertNull(conversion.requests[0].body);assertTrue(conversion.requests[0].url.contains("text=%3Acat%3A"))
  }

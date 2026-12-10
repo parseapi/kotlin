@@ -64,7 +64,11 @@ class CityOptions internal constructor() {
 	var country: String? = null
 	var state: String? = null
 	var type: String? = null
-	var grain: String? = null
+	var level: String? = null
+	@Deprecated("Use level")
+	var grain: String?
+		get() = level
+		set(value) { level = value }
 	var aliases: Boolean = false
 	var hierarchy: Boolean = false
 	/** error refuses an ambiguous exact name; default winner is unchanged. */
@@ -81,7 +85,11 @@ class CitySearchOptions internal constructor() {
 	var country: String? = null
 	var state: String? = null
 	var type: String? = null
-	var grain: String? = null
+	var level: String? = null
+	@Deprecated("Use level")
+	var grain: String?
+		get() = level
+		set(value) { level = value }
 	var aliases: Boolean = false
 	var hierarchy: Boolean = false
 	var limit: Int? = null
@@ -111,7 +119,11 @@ class CityNearbyOptions internal constructor() {
 	var country: String? = null
 	var state: String? = null
 	var type: String? = null
-	var grain: String? = null
+	var level: String? = null
+	@Deprecated("Use level")
+	var grain: String?
+		get() = level
+		set(value) { level = value }
 	var aliases: Boolean = false
 	var hierarchy: Boolean = false
 	var ambiguity: String? = null
@@ -229,7 +241,11 @@ class TimeOptions internal constructor() {
 
 	/** Display language for this request. */
 	var lang: String? = null
-	var at: String? = null
+	var datetime: String? = null
+	@Deprecated("Use datetime")
+	var at: String?
+		get() = datetime
+		set(value) { datetime = value }
 	var to: String? = null
 	/** One to ten destination zones, preserving order and duplicates. Use instead of to. */
 	var targets: List<String>? = null
@@ -241,7 +257,11 @@ class TimeOptions internal constructor() {
 class TimeAtOptions internal constructor() {
 	/** Display language for this request. */
 	var lang: String? = null
-	var at: String? = null
+	var datetime: String? = null
+	@Deprecated("Use datetime")
+	var at: String?
+		get() = datetime
+		set(value) { datetime = value }
 	var to: String? = null
 	/** One to ten destination zones, preserving order and duplicates. Use instead of to. */
 	var targets: List<String>? = null
@@ -253,7 +273,11 @@ class TimeAtOptions internal constructor() {
 class TimezoneOptions internal constructor() {
 	/** Display language for this request. */
 	var lang: String? = null
-	var at: String? = null
+	var datetime: String? = null
+	@Deprecated("Use datetime")
+	var at: String?
+		get() = datetime
+		set(value) { datetime = value }
 	var to: String? = null
 	var deep: Boolean = false
 }
@@ -261,7 +285,11 @@ class TimezoneOptions internal constructor() {
 class TimezoneAtOptions internal constructor() {
 	/** Display language for this request. */
 	var lang: String? = null
-	var at: String? = null
+	var datetime: String? = null
+	@Deprecated("Use datetime")
+	var at: String?
+		get() = datetime
+		set(value) { datetime = value }
 	var deep: Boolean = false
 }
 
@@ -359,7 +387,11 @@ class CityNearestOptions internal constructor() {
 	var country: String? = null
 	var state: String? = null
 	var type: String? = null
-	var grain: String? = null
+	var level: String? = null
+	@Deprecated("Use level")
+	var grain: String?
+		get() = level
+		set(value) { level = value }
 	var hierarchy: Boolean = false
 	var deep: Boolean = false
 }
@@ -434,7 +466,11 @@ class TimeZonesOptions internal constructor() {
 	var area: String? = null
 	var offset: String? = null
 	var abbreviation: String? = null
-	var at: String? = null
+	var datetime: String? = null
+	@Deprecated("Use datetime")
+	var at: String?
+		get() = datetime
+		set(value) { datetime = value }
 	var sort: String? = null
 	var dst: Boolean? = null
 	var observesDst: Boolean? = null
@@ -470,7 +506,11 @@ class CityListOptions internal constructor() {
 	var country: String? = null
 	var state: String? = null
 	var type: String? = null
-	var grain: String? = null
+	var level: String? = null
+	@Deprecated("Use level")
+	var grain: String?
+		get() = level
+		set(value) { level = value }
 	var hierarchy: Boolean = false
 	var limit: Int? = null
 	var minPopulation: Long? = null
@@ -498,7 +538,11 @@ class CityNearbyCoordinatesOptions internal constructor() {
 	var country: String? = null
 	var state: String? = null
 	var type: String? = null
-	var grain: String? = null
+	var level: String? = null
+	@Deprecated("Use level")
+	var grain: String?
+		get() = level
+		set(value) { level = value }
 	var hierarchy: Boolean = false
 	var limit: Int? = null
 	var minPopulation: Long? = null

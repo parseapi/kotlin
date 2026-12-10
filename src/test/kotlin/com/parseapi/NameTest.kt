@@ -16,9 +16,9 @@ class NameTest {
 		assertEquals("R.J. Smith", result?.short)
 		assertEquals("Smith, Robert James", result?.directory)
 		assertEquals("RJS", result?.initials)
-		assertEquals("https://api.parseapi.com/name/Robert%20James%20Smith?country=US&deep=true&name_locale=en-GB", stub.requests[0].url)
+		assertEquals("https://api.parseapi.com/name/Robert%20James%20Smith?country=US&name_locale=en-GB", stub.requests[0].url)
 		client.name("Andrea") { deep = true }
-		assertEquals("https://api.parseapi.com/name/Andrea?deep=true", stub.requests[1].url)
+		assertEquals("https://api.parseapi.com/name/Andrea", stub.requests[1].url)
 		for (body in listOf("""
 {"name":"Andrea","valid":true,"short":null,"directory":null,"initials":null}
 """, """
@@ -46,7 +46,7 @@ class NameTest {
 		assertNull(result?.gender)
 		assertNull(result?.salutation)
 		oldCall("Andrea")
-		assertEquals("https://api.parseapi.com/name/%E7%8E%8B?country=CN&deep=true", stub.requests[0].url)
+		assertEquals("https://api.parseapi.com/name/%E7%8E%8B?country=CN", stub.requests[0].url)
 		assertEquals("https://api.parseapi.com/name/Andrea", stub.requests[1].url)
 	}
 

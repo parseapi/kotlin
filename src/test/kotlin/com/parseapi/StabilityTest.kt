@@ -72,7 +72,7 @@ class StabilityTest {
 {"country":"US","name":"United States","continent":"NA","languages":null,"iso3":"USA","numeric":840,"borders":null}
 """)
 		val result = stabilityClient(country).country("US")
-		assertTrue(result.languages.isEmpty())
+		assertNull(result.languages)
 		assertNull(result?.borders)
 	}
 

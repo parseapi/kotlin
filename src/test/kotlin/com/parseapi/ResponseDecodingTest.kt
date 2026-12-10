@@ -41,14 +41,14 @@ class ResponseDecodingTest {
   val parse=ParseAPI("fixture") { retries=0; transport=stub }
   assertTrue(parse.timeZones().timezones?.isNotEmpty() == true)
   assertEquals(1,sent.size); assertFalse(sent[0].headers.keys.any { it.equals("Parse-Response",ignoreCase=true) })
-  assertEquals("2.2.0",sent[0].headers["X-API-Version"])
+  assertEquals("2.4.0",sent[0].headers["X-API-Version"])
  }
  @Test fun ordinaryClientDecodesCleanResponse() = runBlocking {
   val sent=mutableListOf<ParseAPIRequest>()
   val stub=ParseAPITransport { req -> sent.add(req); ParseAPIResponse(200,body("clean","timezones"),emptyMap()) }
   val parse=ParseAPI("fixture") { retries=0; transport=stub }
   assertTrue(parse.timeZones().timezones?.isNotEmpty() == true); assertEquals(1,sent.size)
-  assertFalse(sent[0].headers.containsKey("Parse-Response")); assertEquals("2.2.0",sent[0].headers["X-API-Version"])
+  assertFalse(sent[0].headers.containsKey("Parse-Response")); assertEquals("2.4.0",sent[0].headers["X-API-Version"])
  }
 
  @Test fun retiredNullMetadataDoesNotChangeMeaningfulUnknowns() = runBlocking {
@@ -58,4 +58,26 @@ class ResponseDecodingTest {
   val client=ParseAPI("fixture") { retries=0; transport=ParseAPITransport {ParseAPIResponse(200,body,emptyMap())} }
   assertEquals("",client.timeZones().timezoneDatabaseVersion)
  }
+ @Test fun timeDecodesBothWireTimestampNames() {
+  for (key in listOf("at", "datetime")) {
+   val input = """
+    {"$key":"clock","to":[{"timezone":"UTC","offset":"+00:00","dst":false,"$key":"target"}],
+     "next_dst":{"$key":"next","dst":true,"offset":"+01:00","abbreviation":"DST"},
+     "season":{"start":{"$key":"change","before":{"$key":"before"},"after":{"$key":"after"}}},
+     "resolution":{"alternatives":[{"$key":"alternative"}]}}
+   """
+   val clock = json.decodeFromString<Timezone>(input)
+   assertEquals("clock", clock.datetime)
+   assertEquals("target", clock.to?.firstOrNull()?.datetime)
+   assertEquals("next", clock.nextDst?.datetime)
+   assertEquals("change", clock.season?.start?.datetime)
+   assertEquals("before", clock.season?.start?.before?.datetime)
+   assertEquals("after", clock.season?.start?.after?.datetime)
+   assertEquals("alternative", clock.resolution?.alternatives?.first()?.datetime)
+   val zones = json.decodeFromString<TimeZones>("""{"$key":"instant","zones":[]}""")
+   assertEquals("instant", zones.datetime)
+   assertEquals(emptyList(), zones.zones)
+  }
+ }
+
 }

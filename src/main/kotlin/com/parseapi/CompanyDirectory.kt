@@ -69,7 +69,7 @@ class CompanyProfileEmployees private constructor(
 	val scope: String,
 	/** Open string, currently reported. */
 	val method: String = "",
-	val approximate: Boolean,
+	val approximate: Boolean? = null,
 )
 
 /** Legal form recorded by a register; codes remain open strings. */
@@ -160,7 +160,7 @@ class CompanyProfileDeep private constructor(
 	val socials: List<String>? = null,
 	val phones: List<CompanyProfilePhone>? = null,
 	val emails: List<CompanyProfileEmail>? = null,
-	val founded: CompanyProfileFounding? = null,
+	val founded: Int? = null,
 	val employees: CompanyProfileEmployees? = null,
 	val registrations: List<CompanyProfileRegistration>? = null,
 	/** Attribution for projected enrichment fields only, not the entire legal profile. */
@@ -205,7 +205,7 @@ class CompanyProfile private constructor(
 	val socials: List<String>? = null,
 	val phones: List<CompanyProfilePhone>? = null,
 	val emails: List<CompanyProfileEmail>? = null,
-	val founded: CompanyProfileFounding? = null,
+	val founded: Int? = null,
 	val employees: CompanyProfileEmployees? = null,
 	val registrations: List<CompanyProfileRegistration>? = null,
 	val sources: List<CompanyProfileSource>? = null,
@@ -241,7 +241,7 @@ class CompanyCandidate private constructor(
 	val socials: List<String>? = null,
 	val phones: List<CompanyProfilePhone>? = null,
 	val emails: List<CompanyProfileEmail>? = null,
-	val founded: CompanyProfileFounding? = null,
+	val founded: Int? = null,
 	val employees: CompanyProfileEmployees? = null,
 	val registrations: List<CompanyProfileRegistration>? = null,
 	val sources: List<CompanyProfileSource>? = null,

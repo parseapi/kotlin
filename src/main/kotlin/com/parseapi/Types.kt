@@ -4,6 +4,9 @@ package com.parseapi
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.*
 
 // Response types for the ParseAPI public API. Nullable fields default to null.
 // Optional 2.2 detail belongs to its owning resource. Missing and null remain unknown.
@@ -55,7 +58,8 @@ class Ip private constructor(
 	val country: String? = null,
 	val countryName: String? = null,
 	val continent: String? = null,
-	val asn: String? = null,
+	@Serializable(with = IPAsnSerializer::class)
+	val asn: Long? = null,
 	val asnName: String? = null,
 	val state: String? = null,
 	val city: String? = null,
@@ -81,15 +85,15 @@ class Ip private constructor(
 @Serializable
 class Continent private constructor(
 	val continent: String,
-	val name: String,
-	val region: String,
-	val subregion: String,
+	val name: String? = null,
+	val region: String? = null,
+	val subregion: String? = null,
 	val population: Long? = null,
 	@Deprecated("No longer returned; retained for source compatibility")
 	@kotlinx.serialization.Transient
 	val populationPeriod: String? = null,
 	val area: Double? = null,
-	val emoji: String,
+	val emoji: String? = null,
 )
 
 
@@ -127,8 +131,8 @@ class CountryTax private constructor(
 @kotlinx.serialization.KeepGeneratedSerializer
 @Serializable(with = CountryItemWireSerializer::class)
 class ContinentCountryItem private constructor(
- val country:String,
- val name:String,
+ val country:String? = null,
+ val name:String? = null,
  val flag:String? = null,
  val callingCode:String? = null,
 ) { val emoji:String? get() = flag }
@@ -148,15 +152,15 @@ class ContinentCountries private constructor(
 @Serializable(with = CountryWireSerializer::class)
 class Country private constructor(
 	val country: String,
-	val name: String,
+	val name: String? = null,
 	val nameLocal: String? = null,
-	val continent: String,
+	val continent: String? = null,
 	val currency: String? = null,
 	val currencyName: String? = null,
 	val currencySymbol: String? = null,
 	val callingCode: String? = null,
 	val flag: String? = null,
-	val languages: List<String> = emptyList(),
+	val languages: List<String>? = null,
 
 	val timezones: List<String>? = null,
 	@SerialName("iso_alpha3")
@@ -237,8 +241,8 @@ private object CountryWireSerializer : kotlinx.serialization.json.JsonTransformi
 
 @Serializable
 class CountryStateItem private constructor(
-	val state: String,
-	val name: String,
+	val state: String? = null,
+	val name: String? = null,
 	val type: String? = null,
 )
 
@@ -267,14 +271,14 @@ class StateCapital private constructor(
 @Serializable(with = StateISOWireSerializer::class)
 class State private constructor(
 	val state: String,
-	val name: String,
+	val name: String? = null,
 	val nameLocal: String? = null,
 	val type: String? = null,
-	val country: String,
+	val country: String? = null,
 	val countryName: String? = null,
 	val latitude: Double? = null,
 	val longitude: Double? = null,
-	val timezones: List<String> = emptyList(),
+	val timezones: List<String>? = null,
 	@SerialName("iso_code")
 	val isoCode: String? = null,
 	val fips: String? = null,
@@ -302,22 +306,22 @@ private object StateISOWireSerializer:kotlinx.serialization.json.JsonTransformin
 @Serializable
 class StateCountyItem private constructor(
 	@kotlinx.serialization.json.JsonNames("district")
-	val county: String,
+	val county: String? = null,
 	val isoCode: String? = null,
-	val name: String,
+	val name: String? = null,
 	val type: String? = null,
 	val population: Long? = null,
 	val populationPeriod: String? = null,
 ) {
     @Deprecated("Use county")
-    val district: String get() = county
+    val district: String? get() = county
 }
 
 @Serializable
 class StateCounties private constructor(
 	val state: String,
 	val stateName: String? = null,
-	val country: String,
+	val country: String? = null,
 	val countryName: String? = null,
 	@kotlinx.serialization.json.JsonNames("districts")
 	val counties: List<StateCountyItem> = emptyList(),
@@ -329,17 +333,17 @@ class StateCounties private constructor(
 @Serializable
 class County private constructor(
 	@kotlinx.serialization.json.JsonNames("district")
-	val county: String,
+	val county: String? = null,
 	val isoCode: String? = null,
-	val name: String,
+	val name: String? = null,
 	val type: String? = null,
 	val state: String? = null,
 	val stateName: String? = null,
-	val country: String,
+	val country: String? = null,
 	val countryName: String? = null,
 	val latitude: Double? = null,
 	val longitude: Double? = null,
-	val timezones: List<String> = emptyList(),
+	val timezones: List<String>? = null,
 	val population: Long? = null,
 	val populationPeriod: String? = null,
 	val area: Double? = null,
@@ -349,7 +353,7 @@ class County private constructor(
 	val propertyTax: PropertyTax? = null,
 ) {
     @Deprecated("Use county")
-    val district: String get() = county
+    val district: String? get() = county
 }
 
 @Serializable
@@ -357,7 +361,7 @@ class City private constructor(
 	val nameRomanized: String? = null,
 	val romanizationLanguage: String? = null,
 	val match: CityMatch? = null,
-	val name: String,
+	val name: String? = null,
 	val nameLocal: String? = null,
 	val type: String? = null,
 	val state: String? = null,
@@ -366,13 +370,13 @@ class City private constructor(
 	val county: String? = null,
 	@kotlinx.serialization.json.JsonNames("district_name","districtName")
 	val countyName: String? = null,
-	val country: String,
+	val country: String? = null,
 	val countryName: String? = null,
 	val latitude: Double? = null,
 	val longitude: Double? = null,
 	val timezone: String? = null,
 	/** Minted parse id (city_ + 12 chars). Stable pin via cityId(). */
-	val id: String,
+	val id: String? = null,
 
 	val grain: String? = null,
 	val parent: CityParent? = null,
@@ -386,6 +390,7 @@ class City private constructor(
 	val area: Double? = null,
 	val landArea: Double? = null,
 	val waterArea: Double? = null,
+	val level: String? = null,
 ) {
     @Deprecated("Use county")
     val district: String? get() = county
@@ -398,7 +403,7 @@ class City private constructor(
 class CityNearest private constructor(
 	val nameRomanized: String? = null,
 	val romanizationLanguage: String? = null,
-	val name: String,
+	val name: String? = null,
 	val nameLocal: String? = null,
 	val type: String? = null,
 	val state: String? = null,
@@ -407,12 +412,12 @@ class CityNearest private constructor(
 	val county: String? = null,
 	@kotlinx.serialization.json.JsonNames("district_name","districtName")
 	val countyName: String? = null,
-	val country: String,
+	val country: String? = null,
 	val countryName: String? = null,
 	val latitude: Double? = null,
 	val longitude: Double? = null,
 	val timezone: String? = null,
-	val id: String,
+	val id: String? = null,
 	val distance: Double,
 	val distanceMi: Double,
 
@@ -428,6 +433,7 @@ class CityNearest private constructor(
 	val area: Double? = null,
 	val landArea: Double? = null,
 	val waterArea: Double? = null,
+	val level: String? = null,
 ) {
     @Deprecated("Use county")
     val district: String? get() = county
@@ -438,6 +444,7 @@ class CityNearest private constructor(
 @Serializable
 class CitySearch private constructor(
 	val q: String,
+	val match: String? = null,
 	val country: String? = null,
 	val state: String? = null,
 	val cities: List<City> = emptyList(),
@@ -445,17 +452,20 @@ class CitySearch private constructor(
 	val grain: String? = null,
 	val aliases: Boolean? = null,
 	@SerialName("next_cursor") val nextCursor: String? = null,
+	val next: String? = null,
+	val level: String? = null,
 )
 
 @Serializable
 class CityNearby private constructor(
-	val city: String,
+	val city: String? = null,
 	val state: String? = null,
-	val country: String,
+	val country: String? = null,
 	val radius: Double,
 	val unit: String,
 	val nearby: List<CityNearest> = emptyList(),
 	@SerialName("next_cursor") val nextCursor: String? = null,
+	val next: String? = null,
 )
 
 @Serializable
@@ -765,6 +775,8 @@ class Hlr private constructor(
 	val originalNetwork: String? = null,
 	val mcc: String? = null,
 	val mnc: String? = null,
+	val assigned: Boolean? = null,
+	val reachable: Boolean? = null,
 )
 
 @Serializable
@@ -820,12 +832,14 @@ class Domain private constructor(
 	/** True means unregistered, false means registered, null means unknown. */
 	val available: Boolean? = null,
 	val registration: DomainRegistration? = null,
+	val registered: Boolean? = null,
 )
 
 /** Domain availability with null for an unknown registration result. */
 @Serializable
 class DomainResult private constructor(
 	val domain: String,
+	val registered: Boolean? = null,
 	val available: Boolean? = null,
 	val registration: DomainRegistration? = null,
 )
@@ -862,7 +876,20 @@ class Mx private constructor(
 )
 
 @Serializable
+class UseragentClient private constructor(
+	val name: String? = null,
+	val type: String? = null,
+	val version: String? = null,
+	val category: String? = null,
+	val vendor: String? = null,
+	val url: String? = null,
+	val engine: UseragentEngineDeep? = null,
+	val brands: List<UseragentBrowserBrand> = emptyList(),
+)
+
+@Serializable
 class UseragentDeviceDeep private constructor(
+	val architecture: String? = null,
 	val type: String? = null,
 	val brand: String? = null,
 	val model: String? = null,
@@ -918,6 +945,7 @@ class UseragentDeep private constructor(
 
 @Serializable
 class Useragent private constructor(
+	val client: UseragentClient? = null,
 	val useragent: String,
 	val device: UseragentDeviceDeep? = null,
 	val os: UseragentOsDeep? = null,
@@ -937,7 +965,7 @@ class Useragent private constructor(
 @Serializable(with = LanguageISOWireSerializer::class)
 class Language private constructor(
 	val language: String,
-	val name: String,
+	val name: String? = null,
 	val nameLocal: String? = null,
 	val script: String? = null,
 	val direction: String,
@@ -976,10 +1004,11 @@ class Name private constructor(
 
 @Serializable
 class TimezoneNextDst private constructor(
-	val at: String,
+	@kotlinx.serialization.json.JsonNames("at")
+	val datetime: String,
 	val dst: Boolean,
 	val offset: String,
-	val abbreviation: String,
+	val abbreviation: String? = null,
 )
 
 typealias Time = Timezone
@@ -989,7 +1018,8 @@ typealias Time = Timezone
 class TimeZones private constructor(
 	val timezoneDatabaseVersion: String = "",
 	val timezones: List<String>? = null,
-	val at: String? = null,
+	@kotlinx.serialization.json.JsonNames("at")
+	val datetime: String? = null,
 	val zones: List<TimeZoneEntry>? = null,
 )
 
@@ -1003,9 +1033,11 @@ class Timezone private constructor(
 	val abbreviation: String? = null,
 	val offset: String? = null,
 	val dst: Boolean? = null,
-	val at: String? = null,
+	@kotlinx.serialization.json.JsonNames("at")
+	val datetime: String? = null,
 	val unix: Long? = null,
-	val to: TimezoneConversionTarget? = null,
+	@Serializable(with = TimeDestinationsSerializer::class)
+	val to: List<TimezoneConversionTarget>? = null,
 	val targets: List<TimezoneConversionTarget>? = null,
 	val standardOffset: String? = null,
 	val standardOffsetSeconds: Int? = null,
@@ -1058,6 +1090,7 @@ class HolidayYear private constructor(
 	val country: String,
 	val year: Int,
 	val holidays: List<Holiday> = emptyList(),
+	val month: Int? = null,
 )
 
 @Serializable
@@ -1065,6 +1098,8 @@ class HolidayDate private constructor(
 	val country: String,
 	val date: String,
 	val holiday: Holiday? = null,
+	val holidays: List<Holiday> = emptyList(),
+	val completeness: String? = null,
 )
 
 @Serializable
@@ -1236,7 +1271,7 @@ class EmojiSkin private constructor(
 @Serializable
 class Emoji private constructor(
 	val emoji: String,
-	val name: String,
+	val name: String? = null,
 	val shortcodes: List<String> = emptyList(),
 	val category: String? = null,
 	val artwork: Map<String, EmojiArtwork>? = null,
@@ -1255,8 +1290,9 @@ class Emoji private constructor(
 class EmojiSearch private constructor(
 	val total: Int? = null,
 	val nextOffset: Int? = null,
-	val q: String,
+	val q: String? = null,
 	val emojis: List<Emoji> = emptyList(),
+	val next: String? = null,
 )
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -1327,7 +1363,8 @@ class TimezoneConversionTarget private constructor(
 	val abbreviation: String? = null,
 	val offset: String,
 	val dst: Boolean,
-	val at: String,
+	@kotlinx.serialization.json.JsonNames("at")
+	val datetime: String,
 	val unix: Long? = null,
 	val name: String? = null,
 	val offsetSeconds: Int? = null,
@@ -1355,6 +1392,7 @@ class Address private constructor(
 	val latitude: Double? = null,
 	val longitude: Double? = null,
 	
+	val electoral: PointElectoral? = null,
 ) {
     @Deprecated("Use county")
     val district: String? get() = county
@@ -1492,6 +1530,7 @@ class NAICSSearch private constructor(
 	val year: Int,
 	val country: String,
 	val results: List<NAICSSearchResult> = emptyList(),
+	val industries: List<NAICSSearchResult> = emptyList(),
 )
 
 
@@ -1926,7 +1965,8 @@ class TimeResolution private constructor(
 
 @Serializable
 class TimeResolutionAlternative private constructor(
-	val at: String? = null,
+	@kotlinx.serialization.json.JsonNames("at")
+	val datetime: String? = null,
 	val unix: Long? = null,
 	val offset: String? = null,
 )
@@ -1936,7 +1976,7 @@ class TimeZoneEntry private constructor(
 	val timezone: String,
 	val countries: List<String>,
 	val area: String? = null,
-	val abbreviation: String,
+	val abbreviation: String? = null,
 	val offset: String,
 	val offsetSeconds: Int,
 	val dst: Boolean,
@@ -1944,7 +1984,8 @@ class TimeZoneEntry private constructor(
 )
 @Serializable
 class TimeTransitionState private constructor(
-	val at: String? = null,
+	@kotlinx.serialization.json.JsonNames("at")
+	val datetime: String? = null,
 	val offset: String? = null,
 	val offsetSeconds: Int? = null,
 	val abbreviation: String? = null,
@@ -1952,7 +1993,8 @@ class TimeTransitionState private constructor(
 )
 @Serializable
 class TimeTransition private constructor(
-	val at: String? = null,
+	@kotlinx.serialization.json.JsonNames("at")
+	val datetime: String? = null,
 	val before: TimeTransitionState? = null,
 	val after: TimeTransitionState? = null,
 	val changeSeconds: Int? = null,
@@ -2018,9 +2060,19 @@ typealias IndustrySearchResult = NAICSSearchResult
 
 
 @Serializable
-class EmojiBrowse private constructor(val emojis: List<Emoji> = emptyList(), val total: Int, val nextOffset: Int? = null)
+class EmojiBrowse private constructor(
+	val emojis: List<Emoji> = emptyList(),
+	val total: Int,
+	val nextOffset: Int? = null,
+	val next: String? = null,
+)
 @Serializable
-class EmojiVariant private constructor(val emoji: String, val tones: List<String> = emptyList())
+class EmojiVariant private constructor(
+	val emoji: String,
+	val tones: List<String> = emptyList(),
+	val unicode: String? = null,
+	val hex: String? = null,
+)
 @Serializable
 class EmojiCategory private constructor(val category: String, val subcategories: List<String> = emptyList())
 @Serializable
@@ -2029,7 +2081,7 @@ class EmojiCategories private constructor(val categories: List<EmojiCategory> = 
 @Serializable
 class EmojiPosition private constructor(val start: Int, val end: Int)
 @Serializable
-class EmojiParseItem private constructor(val emoji: String, val name: String, val shortcodes: List<String> = emptyList(), val category: String? = null, val artwork: Map<String, EmojiArtwork>? = null,
+class EmojiParseItem private constructor(val emoji: String, val name: String?, val shortcodes: List<String> = emptyList(), val category: String? = null, val artwork: Map<String, EmojiArtwork>? = null,
 	val subcategory: String? = null,
 	val base: String? = null,
 	val variants: List<EmojiVariant>? = null,
@@ -2080,9 +2132,9 @@ class EmojiArtworkCoverage private constructor(
 
 @Serializable
 class EmojiFlagLicense private constructor(
-	val license: String,
-	val licenseUrl: String,
-	val description: String,
+	val license: String? = null,
+	val licenseUrl: String? = null,
+	val description: String? = null,
 )
 
 @Serializable
@@ -2178,6 +2230,7 @@ class CityParent private constructor(
 	val state: String? = null,
 	val type: String? = null,
 	val grain: String? = null,
+	val level: String? = null,
 )
 
 @Serializable
@@ -2191,7 +2244,7 @@ class CityResource private constructor(
 	val romanizationLanguage: String? = null,
 	val match: CityMatch? = null,
     val id: String,
-    val `object`: String,
+    val `object`: String? = null,
     val name: String? = null,
     val nameLocal: String? = null,
     val country: String? = null,
@@ -2220,6 +2273,7 @@ class CityResource private constructor(
 	val area: Double? = null,
 	val landArea: Double? = null,
 	val waterArea: Double? = null,
+	val level: String? = null,
 ) {
     @Deprecated("Use county")
     val district: String? get() = county
@@ -2239,6 +2293,8 @@ class CityList private constructor(
     val state: String? = null,
     val type: String? = null,
     val grain: String? = null,
+	val next: String? = null,
+	val level: String? = null,
 )
 
 @Serializable
@@ -2256,8 +2312,8 @@ class CityAmbiguityCandidate private constructor(
 
 @Serializable
 class CityRelations private constructor(
-    val `object`: String,
-    val data: List<CityResource>,
+    val `object`: String? = null,
+    val data: List<CityResource> = emptyList(),
     val hasMore: Boolean? = null,
     val url: String? = null,
     val nextCursor: String? = null,
@@ -2265,11 +2321,13 @@ class CityRelations private constructor(
     val relationship: String,
     val coverage: String,
     val parentId: String? = null,
+	val next: String? = null,
+	val cities: List<City> = emptyList(),
 )
 
 @Serializable
 class CityDistance private constructor(
-    val `object`: String,
+    val `object`: String? = null,
     val from: String,
     val to: String,
     val distance: Double? = null,
@@ -2288,6 +2346,7 @@ class CityNearbyCoordinates private constructor(
     val longitude: Double,
     val radius: Double,
     val unit: String,
+	val next: String? = null,
 )
 
 
@@ -2295,9 +2354,9 @@ class CityNearbyCoordinates private constructor(
 @kotlinx.serialization.KeepGeneratedSerializer
 @Serializable(with = CurrencyISOWireSerializer::class)
 class Currency private constructor(
-	val currency: String,
+	val currency: String? = null,
 	val isoNumeric: Int? = null,
-	val name: String,
+	val name: String? = null,
 	val namePlural: String? = null,
 	val symbol: String? = null,
 	val symbolNative: String? = null,
@@ -2316,7 +2375,7 @@ class CurrencyRate private constructor(
 	val base: String,
 	val quote: String,
 	val rate: Double,
-	val date: String,
+	val date: String? = null,
 	val amount: Double? = null,
 	val converted: Double? = null,
 	val source: String? = null,
@@ -2341,3 +2400,15 @@ typealias DistrictDeep = CountyDeep
 
 /** Legacy type spelling; use StateCountyItemDeep. */
 typealias StateDistrictItemDeep = StateCountyItemDeep
+
+private object IPAsnSerializer : JsonTransformingSerializer<Long>(Long.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement {
+        val number = element.jsonPrimitive.content.removePrefix("AS").toLong()
+        require(number in 0..4294967295L) { "Invalid AS number" }
+        return JsonPrimitive(number)
+    }
+}
+private object TimeDestinationsSerializer : JsonTransformingSerializer<List<TimezoneConversionTarget>>(ListSerializer(TimezoneConversionTarget.serializer())) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonObject) JsonArray(listOf(element)) else element
+}
