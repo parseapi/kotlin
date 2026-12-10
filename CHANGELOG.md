@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.1
+
+- Fix the API 2.4 consumer check, publish the correct install examples, and resolve the existing ABI validator from Maven Central.
+- The SDK continues to select HTTP API 2.4.0.
+
 ## 1.15.0
 
 - Select HTTP API 2.4.0. Review renamed fields and native City and Company lookup methods before upgrading. Collection continuation uses the returned `next` path.
