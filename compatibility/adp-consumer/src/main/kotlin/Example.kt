@@ -11,7 +11,7 @@ fun main() = runBlocking {
     val parse = ParseAPI("test") {
         transport = ParseAPITransport { request ->
             paths += request.url
-            check(request.headers["X-API-Version"] == "2.2.0")
+            check(request.headers["X-API-Version"] == "2.4.0")
             check("Parse-Version" !in request.headers)
             val body = when {
                 request.url.endsWith("/country/US?deep=true") ->
