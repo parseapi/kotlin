@@ -48,7 +48,7 @@ class EmojiTest {
   assertEquals("GET",parse.requests[0].method)
   assertNull(parse.requests[0].body)
   assertEquals("https://api.parseapi.com/emoji/parse?text=x%20%F0%9F%91%8D%F0%9F%8F%BF%20%F0%9F%91%8D%F0%9F%8F%BF&lang=fr",parse.requests[0].url)
-  assertEquals("2.4.0",parse.requests[0].headers["X-API-Version"])
+  assertEquals("2.5.0",parse.requests[0].headers["X-API-Version"])
   val categories=ParseAPI("test") {transport=StubTransport(200,"""
 {"categories":[{"category":"People & Body","subcategories":["hand-fingers-closed"]}]}
 """)}.emojiCategories()

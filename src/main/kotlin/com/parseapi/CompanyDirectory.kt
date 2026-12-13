@@ -1,10 +1,14 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.parseapi
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 /** An address with its recorded role; role does not imply mailing validity or headquarters. */
 @Serializable
 class CompanyProfileAddress private constructor(
+	val cityName: String? = null,
 	val type: String,
 	val street: String? = null,
 	val city: String? = null,
@@ -180,7 +184,8 @@ class CompanyMatch private constructor(
 /** A directory profile, distinct from national company-number validation. */
 @Serializable
 class CompanyProfile private constructor(
-	val id: String,
+	@JsonNames("id")
+	val company: String? = null,
 	val name: String,
 	val country: String? = null,
 	val website: String? = null,
@@ -199,7 +204,8 @@ class CompanyProfile private constructor(
 	val incorporated: String? = null,
 	val addresses: List<CompanyProfileAddress>? = null,
 	val industries: List<CompanyProfileIndustry>? = null,
-	val parent: String? = null,
+	@kotlinx.serialization.Serializable(with = CompanyReferenceReader::class)
+	val parent: CompanyReference? = null,
 	val description: String? = null,
 	val logo: String? = null,
 	val socials: List<String>? = null,
@@ -214,7 +220,8 @@ class CompanyProfile private constructor(
 /** A directory search profile with match evidence; a match is not proof of legal identity. */
 @Serializable
 class CompanyCandidate private constructor(
-	val id: String,
+	@JsonNames("id")
+	val company: String? = null,
 	val name: String,
 	val country: String? = null,
 	val website: String? = null,
@@ -235,7 +242,8 @@ class CompanyCandidate private constructor(
 	val incorporated: String? = null,
 	val addresses: List<CompanyProfileAddress>? = null,
 	val industries: List<CompanyProfileIndustry>? = null,
-	val parent: String? = null,
+	@kotlinx.serialization.Serializable(with = CompanyReferenceReader::class)
+	val parent: CompanyReference? = null,
 	val description: String? = null,
 	val logo: String? = null,
 	val socials: List<String>? = null,

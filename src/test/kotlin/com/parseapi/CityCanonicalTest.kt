@@ -10,6 +10,19 @@ class CityCanonicalTest {
     private fun query(stub: StubTransport) = URI(stub.requests.last().url).rawQuery?.split('&')?.associate { val pair=it.split('=',limit=2); URLDecoder.decode(pair[0],"UTF-8") to URLDecoder.decode(pair[1],"UTF-8") } ?: emptyMap()
     private fun client(stub: StubTransport) = ParseAPI("fixture") { transport=stub; retries=0 }
 
+    @Test fun ipCityKeyResolvesDirectly() = runBlocking {
+        val address = "163.5.102.0"
+        val ipStub = StubTransport(200, """{"ip":"$address","country":"NL","city":"city_9zs9vgmwsdqp","city_name":"Amsterdam"}""")
+        val ip = client(ipStub).ip(address)
+        assertEquals(address, ip.ip)
+        val cityStub = StubTransport(200, """{"city":"city_9zs9vgmwsdqp","name":"Amsterdam"}""")
+        val place = client(cityStub).city(requireNotNull(ip.city))
+        assertEquals("city_9zs9vgmwsdqp", place.city)
+        assertEquals("Amsterdam", ip.cityName)
+        assertEquals(ip.cityName, place.name)
+        assertEquals("/city/city_9zs9vgmwsdqp", URI(cityStub.requests.single().url).path)
+    }
+
     @Test fun canonicalFiltersAndTypedResources() = runBlocking {
         val stub=StubTransport(200,"""{"object":"list","has_more":true,"url":"/city","next_cursor":"opaque+/=","cities":[{"id":"$id","object":"city","name":"Vienna","country":"AT"}]}""")
         val result=client(stub).cityList { countries=listOf("AT","CH");excludeCountries=listOf("JP");timezones=listOf("Europe/Vienna");minElevation=-10.0;maxElevation=0.0;minPopulation=0;sort="-population,+name";cursor="opaque+/=" }

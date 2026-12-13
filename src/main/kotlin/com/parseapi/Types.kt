@@ -46,6 +46,8 @@ class IpDeep private constructor(
 
 @Serializable
 class Ip private constructor(
+	val map: String? = null,
+	val cityName: String? = null,
 	val stateName: String? = null,
 	val postal: String? = null,
 	val latitude: Double? = null,
@@ -115,6 +117,7 @@ private fun countryFlagShape(element:kotlinx.serialization.json.JsonElement):kot
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 class CountryCapital private constructor(
+	val city: String? = null,
  @kotlinx.serialization.EncodeDefault val name:String? = null,
  @kotlinx.serialization.EncodeDefault @kotlinx.serialization.json.JsonNames("lat") val latitude:Double? = null,
  @kotlinx.serialization.EncodeDefault @kotlinx.serialization.json.JsonNames("lon") val longitude:Double? = null,
@@ -261,6 +264,7 @@ class CountryStates private constructor(
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 class StateCapital private constructor(
+	val city: String? = null,
 	val name: String? = null,
 	@kotlinx.serialization.json.JsonNames("lat") val latitude: Double? = null,
 	@kotlinx.serialization.json.JsonNames("lon") val longitude: Double? = null,
@@ -349,7 +353,8 @@ class County private constructor(
 	val area: Double? = null,
 	val landArea: Double? = null,
 	val waterArea: Double? = null,
-	val seat: String? = null,
+	@Serializable(with = CountySeatReader::class)
+	val seat: CountySeat? = null,
 	val propertyTax: PropertyTax? = null,
 ) {
     @Deprecated("Use county")
@@ -358,6 +363,9 @@ class County private constructor(
 
 @Serializable
 class City private constructor(
+	val map: String? = null,
+	@JsonNames("id")
+	val city: String? = null,
 	val nameRomanized: String? = null,
 	val romanizationLanguage: String? = null,
 	val match: CityMatch? = null,
@@ -375,8 +383,6 @@ class City private constructor(
 	val latitude: Double? = null,
 	val longitude: Double? = null,
 	val timezone: String? = null,
-	/** Minted parse id (city_ + 12 chars). Stable pin via cityId(). */
-	val id: String? = null,
 
 	val grain: String? = null,
 	val parent: CityParent? = null,
@@ -401,6 +407,9 @@ class City private constructor(
 /** Nearest-city lookups add the distance from the query point. */
 @Serializable
 class CityNearest private constructor(
+	val map: String? = null,
+	@JsonNames("id")
+	val city: String? = null,
 	val nameRomanized: String? = null,
 	val romanizationLanguage: String? = null,
 	val name: String? = null,
@@ -417,7 +426,6 @@ class CityNearest private constructor(
 	val latitude: Double? = null,
 	val longitude: Double? = null,
 	val timezone: String? = null,
-	val id: String? = null,
 	val distance: Double,
 	val distanceMi: Double,
 
@@ -458,6 +466,7 @@ class CitySearch private constructor(
 
 @Serializable
 class CityNearby private constructor(
+	val cityName: String? = null,
 	val city: String? = null,
 	val state: String? = null,
 	val country: String? = null,
@@ -483,16 +492,20 @@ class PostalMetro private constructor(
 
 @Serializable
 class PostalLocality private constructor(
-	val city: String,
+	val city: String? = null,
+	val cityName: String? = null,
 	val state: String,
 	val stateName: String,
 )
 
 @Serializable
 class Postal private constructor(
+	val map: String? = null,
 	val postal: String,
 	val city: String? = null,
-	val cityLocal: String? = null,
+	val cityName: String? = null,
+	@kotlinx.serialization.json.JsonNames("city_local", "cityLocal")
+	val cityNameLocal: String? = null,
 	/** Null is unknown. An empty list has no eligible choices. One choice does not imply city. */
 	val localities: List<PostalLocality>? = null,
 	@kotlinx.serialization.json.JsonNames("district")
@@ -535,8 +548,10 @@ class Postal private constructor(
 
 @Serializable
 class PostalNearbyItem private constructor(
+	val map: String? = null,
 	val postal: String,
 	val city: String? = null,
+	val cityName: String? = null,
 	val state: String? = null,
 	val country: String,
 	val distance: Double,
@@ -558,6 +573,7 @@ class PostalNearby private constructor(
 class PostalDistanceEnd private constructor(
 	val postal: String,
 	val city: String? = null,
+	val cityName: String? = null,
 	val metros: List<PostalMetro>? = null,
 )
 
@@ -718,6 +734,7 @@ class Phone private constructor(
 
 @Serializable
 class Carrier private constructor(
+	val cityName: String? = null,
 	val phone: String? = null,
 	val valid: Boolean,
 	val country: String? = null,
@@ -877,6 +894,7 @@ class Mx private constructor(
 
 @Serializable
 class UseragentClient private constructor(
+	val icon: String? = null,
 	val name: String? = null,
 	val type: String? = null,
 	val version: String? = null,
@@ -889,6 +907,8 @@ class UseragentClient private constructor(
 
 @Serializable
 class UseragentDeviceDeep private constructor(
+	val brandIcon: String? = null,
+	val icon: String? = null,
 	val architecture: String? = null,
 	val type: String? = null,
 	val brand: String? = null,
@@ -899,6 +919,7 @@ class UseragentDeviceDeep private constructor(
 
 @Serializable
 class UseragentOsDeep private constructor(
+	val icon: String? = null,
 	val name: String? = null,
 	val version: String? = null,
 	val platform: String? = null,
@@ -920,6 +941,7 @@ class UseragentBrowserDeep private constructor(
 
 @Serializable
 class UseragentEngineDeep private constructor(
+	val icon: String? = null,
 	val name: String? = null,
 	val version: String? = null,
 )
@@ -1121,7 +1143,8 @@ class PointElectoral private constructor(
 
 @Serializable
 class PointDeep private constructor(
-	val city: PointCity? = null,
+	@JsonNames("city")
+	val nearest: PointCity? = null,
 	val elevation: Double? = null,
 	val elevationFt: Double? = null,
 	val resolution: Double? = null,
@@ -1130,6 +1153,8 @@ class PointDeep private constructor(
 
 @Serializable
 class Point private constructor(
+	@JsonNames("city")
+	val nearest: PointCity? = null,
 	val latitude: Double,
 	val longitude: Double,
 	val country: String? = null,
@@ -1142,7 +1167,6 @@ class Point private constructor(
 	val countyName: String? = null,
 
 	val timezone: String? = null,
-	val city: PointCity? = null,
 	val elevation: Double? = null,
 	val elevationFt: Double? = null,
 	val resolution: Double? = null,
@@ -1373,6 +1397,7 @@ class TimezoneConversionTarget private constructor(
 
 @Serializable
 class Address private constructor(
+	val cityName: String? = null,
 	val address: String? = null,
 	val valid: Boolean,
 	val registered: Boolean? = null,
@@ -1402,6 +1427,7 @@ class Address private constructor(
 
 @Serializable
 class AddressSuggestion private constructor(
+	val cityName: String? = null,
 	val address: String,
 	val number: String? = null,
 	val street: String? = null,
@@ -1415,6 +1441,7 @@ class AddressSuggestion private constructor(
 
 @Serializable
 class AddressSearch private constructor(
+	val cityName: String? = null,
 	val q: String,
 	val postal: String? = null,
 	val city: String? = null,
@@ -1699,7 +1726,8 @@ class CountyDeep private constructor(
 	val landArea: Double? = null,
 	/** Water area in km2. Null when the source publishes total only. */
 	val waterArea: Double? = null,
-	val seat: String? = null,
+	@Serializable(with = CountySeatReader::class)
+	val seat: CountySeat? = null,
 	/** Median annual property tax payable on owner-occupied homes in this statistical area. Null when unsupported, missing or censored. */
 	val propertyTax: PropertyTax? = null,
 )
@@ -1890,6 +1918,8 @@ class WeatherCurrentDeep private constructor(
 
 @Serializable
 class PointCity private constructor(
+	@JsonNames("id")
+	val city: String? = null,
 	val name: String? = null,
 	val nameLocal: String? = null,
 	val type: String? = null,
@@ -1899,8 +1929,6 @@ class PointCity private constructor(
 	val countryName: String? = null,
 	val latitude: Double? = null,
 	val longitude: Double? = null,
-	/** Minted parse id (city_ + 12 chars). Stable pin via cityId(). */
-	val id: String? = null,
 	val distance: Double? = null,
 	val distanceMi: Double? = null,
 )
@@ -2012,7 +2040,8 @@ class TimeLocationInput private constructor(
 )
 @Serializable
 class TimeLocationCandidate private constructor(
-	val id: String? = null,
+	@JsonNames("id")
+	val city: String? = null,
 	val name: String? = null,
 	val country: String? = null,
 	val state: String? = null,
@@ -2022,12 +2051,13 @@ class TimeLocationCandidate private constructor(
 )
 @Serializable
 class TimeLocation private constructor(
+	@JsonNames("id")
+	val city: String? = null,
 	val input: TimeLocationInput? = null,
 	val status: String? = null,
 	val candidates: List<TimeLocationCandidate> = emptyList(),
 	val truncated: Boolean = false,
 	val source: String = "",
-	val id: String? = null,
 	val name: String? = null,
 	val country: String? = null,
 	val state: String? = null,
@@ -2223,7 +2253,8 @@ class EmojiShortcodeSourceMetadata private constructor(
 
 @Serializable
 class CityParent private constructor(
-	val id: String,
+	@JsonNames("id")
+	val city: String? = null,
 	val name: String? = null,
 	val nameLocal: String? = null,
 	val country: String,
@@ -2240,10 +2271,11 @@ class CityMatch private constructor(
 
 @Serializable
 class CityResource private constructor(
+	@JsonNames("id")
+	val city: String? = null,
 	val nameRomanized: String? = null,
 	val romanizationLanguage: String? = null,
 	val match: CityMatch? = null,
-    val id: String,
     val `object`: String? = null,
     val name: String? = null,
     val nameLocal: String? = null,
@@ -2312,15 +2344,18 @@ class CityAmbiguityCandidate private constructor(
 
 @Serializable
 class CityRelations private constructor(
+	@JsonNames("parent_id")
+	@Serializable(with = CityReferenceReader::class)
+	val parent: CityReference? = null,
+	@JsonNames("city_id")
+	val city: String? = null,
     val `object`: String? = null,
     val data: List<CityResource> = emptyList(),
     val hasMore: Boolean? = null,
     val url: String? = null,
     val nextCursor: String? = null,
-    val cityId: String,
     val relationship: String,
     val coverage: String,
-    val parentId: String? = null,
 	val next: String? = null,
 	val cities: List<City> = emptyList(),
 )
@@ -2411,4 +2446,25 @@ private object IPAsnSerializer : JsonTransformingSerializer<Long>(Long.serialize
 private object TimeDestinationsSerializer : JsonTransformingSerializer<List<TimezoneConversionTarget>>(ListSerializer(TimezoneConversionTarget.serializer())) {
     override fun transformDeserialize(element: JsonElement): JsonElement =
         if (element is JsonObject) JsonArray(listOf(element)) else element
+}
+
+@Serializable
+class CityReference private constructor(val city: String)
+@Serializable
+class CompanyReference private constructor(val company: String)
+@Serializable
+class CountySeat private constructor(val city: String? = null, val name: String)
+
+internal object CountySeatReader : JsonTransformingSerializer<CountySeat>(CountySeat.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonPrimitive && element.isString) buildJsonObject { put("name", element) } else element
+}
+internal object CompanyReferenceReader : JsonTransformingSerializer<CompanyReference>(CompanyReference.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonPrimitive && element.isString) buildJsonObject { put("company", element) } else element
+}
+
+internal object CityReferenceReader : JsonTransformingSerializer<CityReference>(CityReference.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonPrimitive && element.isString) buildJsonObject { put("city", element) } else element
 }

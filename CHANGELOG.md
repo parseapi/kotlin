@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0
+
+Select HTTP API 2.5.0. Read IP and Postal labels from `city_name` and native Postal labels from `city_name_local`. Pass a non-null `city` to City. Read the City key from `city` instead of `id`.
+
 ## 1.15.1
 
 - Fix the API 2.4 consumer check, publish the correct install examples, and resolve the existing ABI validator from Maven Central.

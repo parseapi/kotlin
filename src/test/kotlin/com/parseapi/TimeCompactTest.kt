@@ -16,7 +16,7 @@ class TimeCompactTest {
    if (expected == null) { assertNull(decoded.location); continue }
    val actual = assertNotNull(decoded.location)
    assertEquals(expected["name"]?.jsonPrimitive?.contentOrNull, actual.name)
-   assertEquals(expected["id"]?.jsonPrimitive?.contentOrNull, actual.id)
+   assertEquals(expected["id"]?.jsonPrimitive?.contentOrNull, actual.city)
    assertEquals(expected["country"]?.jsonPrimitive?.contentOrNull, actual.country)
    assertEquals(expected["state"]?.jsonPrimitive?.contentOrNull, actual.state)
    assertEquals(expected["latitude"]?.jsonPrimitive?.doubleOrNull, actual.latitude)

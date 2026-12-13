@@ -63,16 +63,16 @@ fun main(): Unit = runBlocking {
 	expectOk("city", { parse.city("charlotte") { country = "US"; state = "NC" } }) {
 		when {
 			it.name != "Charlotte" -> "wrong city"
-			it.id?.startsWith("city_") != true -> "missing id"
+			it.city?.startsWith("city_") != true -> "missing id"
 			else -> {
-				cityId = it.id
+				cityId = it.city
 				null
 			}
 		}
 	}
 	val pinned = cityId
 	if (pinned != null) {
-		expectOk("cityId", { parse.cityId(pinned) }) { if (it.id == pinned && it.name == "Charlotte") null else "id mismatch" }
+		expectOk("cityId", { parse.cityId(pinned) }) { if (it.city == pinned && it.name == "Charlotte") null else "id mismatch" }
 	} else {
 		check("cityId", false, "skipped, no id from city")
 	}

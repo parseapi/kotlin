@@ -509,3 +509,16 @@ class TimeGapsTest {
   assertEquals(count,stub.requests.size)
  }
 }
+
+
+class EndpointParityTest {
+    @Test fun taskAndBusinessDate() = kotlinx.coroutines.runBlocking {
+        val stub = StubTransport(200, "{}")
+        val api = client(stub)
+        api.taskLookup("task_1", kotlinx.serialization.json.JsonObject(emptyMap()), "request-123")
+        assertEquals("POST", stub.requests.last().method)
+        assertEquals("request-123", stub.requests.last().headers["Idempotency-Key"])
+        api.holidayBusinessDate("US", "2026-01-15", -2, "0,6")
+        assertEquals(true, stub.requests.last().url.contains("business_days=-2"))
+    }
+}

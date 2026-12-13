@@ -10,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 class CityFoundationTest {
 	@Test fun otherLookupChoicesFollowTheirErrorCode() = runBlocking {
 		val cases = listOf(
-			Triple("""{"code":"ambiguous_company","matches":[{"id":"co_4qjm36kuqrnn","name":"TEEKAY CORP LTD"}]}""", LookupMatch::id, "co_4qjm36kuqrnn"),
+			Triple("""{"code":"ambiguous_company","matches":[{"id":"co_4qjm36kuqrnn","name":"TEEKAY CORP LTD"}]}""", LookupMatch::company, "co_4qjm36kuqrnn"),
 			Triple("""{"code":"ambiguous_state","matches":[{"country":"AR","state":"F","name":"La Rioja","type":null}]}""", LookupMatch::state, "F"),
 			Triple("""{"code":"ambiguous_county","matches":[{"country":"US","state":null,"county":"01129","name":"Washington County"}]}""", LookupMatch::county, "01129"),
 			Triple("""{"code":"ambiguous_emoji","matches":[{"emoji":"#️⃣","name":"Keycap: #"}]}""", LookupMatch::emoji, "#️⃣"),
@@ -30,9 +30,9 @@ class CityFoundationTest {
 		))
 		val parse = client(stub)
 		val conflict = kotlin.test.assertFailsWith<ParseAPIException> { parse.city("Portland") }
-		val page = parse.cityNearbyId(requireNotNull(conflict.matches?.single()?.id), limit = 1)
+		val page = parse.cityNearbyId(requireNotNull(conflict.matches?.single()?.city), limit = 1)
 		assertEquals("/city/page", page.next)
-		assertEquals(listOf("2.4.0", "2.4.0"), stub.requests.map { it.headers["X-API-Version"] })
+		assertEquals(listOf("2.5.0", "2.5.0"), stub.requests.map { it.headers["X-API-Version"] })
 		assertEquals("/city/id/city_ybw9xzwp7qrq/nearby", URI(stub.requests.last().url).path)
 		assertEquals(mapOf("limit" to "1"), query(stub.requests.last().url))
 	}
@@ -54,7 +54,7 @@ class CityFoundationTest {
 		assertNull(old.grain); assertNull(old.parent)
 		val city=client(StubTransport(200,rich)).city("Fixture")
 		assertEquals("subdivision",city.grain)
-		assertEquals("city_333333333333",city.parent?.id)
+		assertEquals("city_333333333333",city.parent?.city)
 		assertNull(city.parent?.name)
 		assertEquals("市",city.parent?.nameLocal)
 		assertEquals(0L,city?.population)

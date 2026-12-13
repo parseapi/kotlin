@@ -24,7 +24,8 @@ import kotlinx.serialization.json.put
 /** Public identity fields of an exact lookup choice. */
 @kotlinx.serialization.Serializable
 class LookupMatch private constructor(
-	val id: String? = null,
+	val company: String? = null,
+	val city: String? = null,
 	val name: String? = null,
 	val nameLocal: String? = null,
 	val country: String? = null,
@@ -772,7 +773,10 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		}
 
 	/** One date. A covered date that is not a holiday answers holiday null. */
-	suspend fun holidayDate(country: String, date: String): HolidayDate =
+	suspend fun holidayMonth(country: String, month: String): HolidayYear =
+        get("/holiday/${enc(country)}/${enc(month)}")
+
+    suspend fun holidayDate(country: String, date: String): HolidayDate =
 		get("/holiday/${enc(country)}/${enc(date)}")
 
 	suspend fun elevation(lat: Double, lon: Double): Elevation =
@@ -915,6 +919,54 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	private fun deepQuery(deep: Boolean): List<Pair<String, String?>> =
 		if (deep) listOf("deep" to "true") else emptyList()
 
+	suspend fun continents(): JsonObject =
+		get("/continent")
+
+	suspend fun countries(): JsonObject =
+		get("/country")
+
+	suspend fun account(): JsonObject =
+		get("/account")
+
+	suspend fun companyDomain(domain: String): CompanyProfile =
+		get("/company/domain/${enc(domain)}")
+
+	suspend fun companyTicker(ticker: String, exchange: String? = null): CompanyProfile =
+		get("/company/ticker/${enc(ticker)}", listOf("exchange" to exchange))
+
+	suspend fun companyCik(cik: String): CompanyProfile =
+		get("/company/cik/${enc(cik)}")
+
+	suspend fun languageDetect(text: String): JsonObject =
+		get("/language/detect", listOf("text" to text))
+
+	suspend fun holidayCalendar(country: String, year: Int, region: String? = null): JsonObject =
+		get("/holiday/${enc(country)}/calendar", listOf("year" to year.toString(), "region" to region))
+
+	suspend fun holidayRange(country: String, fromDate: String, toDate: String, region: String? = null): JsonObject =
+		get("/holiday/${enc(country)}/range", listOf("from" to fromDate, "to" to toDate, "region" to region))
+
+	suspend fun holidayWorkdays(country: String, fromDate: String, toDate: String, weekend: String, region: String? = null): JsonObject =
+		get("/holiday/${enc(country)}/workdays", listOf("from" to fromDate, "to" to toDate, "weekend" to weekend, "region" to region))
+
+	suspend fun holidayBusinessDate(country: String, startDate: String, businessDays: Int, weekend: String, region: String? = null): JsonObject =
+		get("/holiday/${enc(country)}/business-date", listOf("start_date" to startDate, "business_days" to businessDays.toString(), "weekend" to weekend, "region" to region))
+
+	suspend fun preflight(input: JsonObject): JsonObject =
+		json.decodeFromString(fetch("/agent/preflight", emptyList(), null, input.toString()))
+
+	suspend fun taskCreate(input: JsonObject, requestId: String): JsonObject =
+		json.decodeFromString(fetch("/agent/task", emptyList(), null, input.toString(), requestId))
+
+	suspend fun taskGet(id: String): JsonObject =
+		get("/agent/task/${enc(id)}")
+
+	suspend fun taskCancel(id: String): JsonObject =
+		json.decodeFromString(fetch("/agent/task/${enc(id)}/cancel", emptyList(), null, "{}"))
+
+	suspend fun taskLookup(id: String, input: JsonObject, requestId: String): JsonObject =
+		json.decodeFromString(fetch("/agent/task/${enc(id)}/lookup", emptyList(), null, input.toString(), requestId))
+
 	private fun num(value: Double): String =
 		if (value == Math.floor(value) && kotlin.math.abs(value) < 1e15) value.toLong().toString() else value.toString()
 
@@ -927,14 +979,14 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	private suspend inline fun <reified T> post(path: String, body: String, query: List<Pair<String, String?>> = emptyList()): T =
 		json.decodeFromString(fetch(path, query, null, body))
 
-	private suspend fun fetch(path: String, parameters: List<Pair<String, String?>>, userAgent: String?, body: String? = null): String {
+	private suspend fun fetch(path: String, parameters: List<Pair<String, String?>>, userAgent: String?, body: String? = null, requestId: String? = null): String {
 		val query = parameters.filterNot { (name, _) -> name == "deep" || name == "details" || name == "page" }
 		var requestBody = body
 		var url = baseUrl + path
 		val pairs = query.mapNotNull { (name, value) -> value?.let { "$name=${enc(it)}" } }
 		if (pairs.isNotEmpty()) url += "?" + pairs.joinToString("&")
 
-		if (requestBody == null && path in listOf("/email/verify", "/emoji/parse", "/emoji/convert", "/useragent")) {
+		if (requestBody == null && path in listOf("/language/detect", "/email/verify", "/emoji/parse", "/emoji/convert", "/useragent")) {
 			val field = when (path) {
 				"/email/verify" -> "email"
 				"/useragent" -> "ua"
@@ -950,6 +1002,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 
 		val headers = buildMap {
 			if (requestBody != null) put("Content-Type", "application/json")
+			requestId?.let { put("Idempotency-Key", it) }
 			put("X-API-Key", key)
 			put("X-API-Version", API_VERSION)
 			put("User-Agent", userAgent ?: "parseapi-kotlin/$VERSION")
@@ -957,7 +1010,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		}
 		val request = ParseAPIRequest(url, headers, if (!timeoutConfigured && path.startsWith("/stack/")) 35_000 else timeoutMs, if (requestBody == null) "GET" else "POST", requestBody)
 
-		val retryLimit = retries ?: defaultRetries(path, parameters)
+		val retryLimit = if (path.startsWith("/agent/task")) 0 else retries ?: defaultRetries(path, parameters)
 		var attempt = 0
 		while (true) {
 			currentCoroutineContext().ensureActive()
@@ -1038,19 +1091,25 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 		return choices.mapNotNull { item ->
 			val row = item as? JsonObject ?: return@mapNotNull null
 			if (code == "ambiguous_city") {
-				val id = (row["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+				val id = ((row["city"] ?: row["id"]) as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
 				if (!Regex("city_[23456789abcdefghjkmnpqrstuvwxyz]{12}").matches(id) || ("object" in row && (row["object"] as? JsonPrimitive)?.contentOrNull != "city")) return@mapNotNull null
 			}
 			val choice = buildJsonObject {
-				for (key in fields) {
+				for (field in fields) {
+					val key = if (code == "ambiguous_company" && field == "id" && "company" in row) "company" else if (code == "ambiguous_city" && field == "id" && "city" in row) "city" else field
 					val value = row[key] as? JsonPrimitive
-					if (code == "ambiguous_city" && key != "id") {
+					if (code == "ambiguous_city" && field != "id") {
 						if (value?.isString == true && value.content.length <= 255) put(key, value)
 						continue
 					}
 					val nullable = (code == "ambiguous_state" && key == "type") || (code == "ambiguous_county" && key == "state")
 					if (value == null || (!value.isString && !(nullable && value.contentOrNull == null))) return@mapNotNull null
-					put(key, value)
+					val target = when {
+						key != "id" -> key
+						code == "ambiguous_company" -> "company"
+						else -> "city"
+					}
+					put(target, value)
 				}
 			}
 			json.decodeFromJsonElement(LookupMatch.serializer(), choice)
@@ -1087,9 +1146,9 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	}
 
 	companion object {
-		const val VERSION = "1.15.1"
+		const val VERSION = "1.16.0"
 		// The response types' wire contract. Changes require a reviewed major SDK release.
-		private const val API_VERSION = "2.4.0"
+		private const val API_VERSION = "2.5.0"
 		private val RETRY_STATUS = setOf(429, 500, 502, 503, 504)
 		private const val RETRY_AFTER_CAP_MS = 5_000L
 	}
