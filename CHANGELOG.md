@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.1
+
+The standalone consumer now checks HTTP 2.5.0. The live examples select Charlotte, NC and read Postal labels from `city_name`. The SDK still sends HTTP 2.5.0.
+
 ## 1.16.0
 
 Select HTTP API 2.5.0. Read IP and Postal labels from `city_name` and native Postal labels from `city_name_local`. Pass a non-null `city` to City. Read the City key from `city` instead of `id`.
