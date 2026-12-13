@@ -79,7 +79,7 @@ fun main(): Unit = runBlocking {
 
 	expectOk("citySearch", { parse.citySearch("char") { this.country = "US"; this.limit = 5 } }) { if (it.cities.isNotEmpty()) null else "no results" }
 	expectOk("cityNearest", { parse.cityNearest(35.2271, -80.8431) }) { if (it.distance >= 0) null else "no distance" }
-	expectOk("postal", { parse.postal("28202") { this.country = "US" } }) { if (it.city == "Charlotte") null else "wrong city" }
+	expectOk("postal", { parse.postal("28202") { this.country = "US" } }) { if (it.cityName == "Charlotte") null else "wrong city" }
 	expectOk("postalNearby", { parse.postalNearby("28202") { this.country = "US"; this.radius = 40.0 } }) { if (it.nearby.isNotEmpty()) null else "no nearby" }
 	expectOk("postalDistance", { parse.postalDistance("28202", "10001") { this.country = "US" } }) { if (it.distance > 800 && it.distance < 1000) null else "distance ${it.distance}" }
 	expectOk("email", { parse.email("hello@gmail.com") }) { if (it.valid) null else "not valid" }
@@ -127,7 +127,7 @@ fun main(): Unit = runBlocking {
 	if (appKey != null && goodAppId != null) {
 		val app = ParseAPI(appKey) { this.appId = goodAppId }
 		expectOk("app key good id", { app.country("US") }) { if (it.country == "US") null else "wrong country" }
-		expectOk("app key wedge lookup", { app.postal("28202") { this.country = "US" } }) { if (it.city == "Charlotte") null else "wrong city" }
+		expectOk("app key wedge lookup", { app.postal("28202") { this.country = "US" } }) { if (it.cityName == "Charlotte") null else "wrong city" }
 
 		val noId = ParseAPI(appKey) { this.retries = 0 }
 		expectError("app key missing id 403", { noId.country("US") }, "permission_denied")
