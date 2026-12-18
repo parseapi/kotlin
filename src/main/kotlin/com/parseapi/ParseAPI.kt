@@ -1141,7 +1141,7 @@ class ParseAPI private constructor(key: String?, options: ParseAPIOptions) {
 	private fun defaultRetries(path: String, query: List<Pair<String, String?>>): Int {
 		if (path == "/email/verify") return 0
 		val product = path.removePrefix("/").substringBefore('/')
-		return if (product in setOf("carrier", "caller", "hlr", "litigator", "reassigned") ||
+		return if (product in setOf("carrier", "caller", "hlr") ||
 			(product in setOf("email", "vat", "address") && query.any { it.first == "deep" && it.second == "true" })) 0 else 2
 	}
 
