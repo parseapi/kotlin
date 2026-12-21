@@ -82,11 +82,11 @@ fun main(): Unit = runBlocking {
 	expectOk("postal", { parse.postal("28202") { this.country = "US" } }) { if (it.cityName == "Charlotte") null else "wrong city" }
 	expectOk("postalNearby", { parse.postalNearby("28202") { this.country = "US"; this.radius = 40.0 } }) { if (it.nearby.isNotEmpty()) null else "no nearby" }
 	expectOk("postalDistance", { parse.postalDistance("28202", "10001") { this.country = "US" } }) { if (it.distance > 800 && it.distance < 1000) null else "distance ${it.distance}" }
-	expectOk("email", { parse.email("hello@gmail.com") }) { if (it.valid) null else "not valid" }
+	expectOk("email", { parse.email("hello@parseapi.com") }) { if (it.valid) null else "not valid" }
 	expectOk("card", { parse.card("00 0000") }) {
 		if (it.bin == "000000") null else "BIN echo mismatch"
 	}
-	expectOk("phone", { parse.phone("+14155552671") }) { if (it.phone == "+14155552671") null else "wrong phone" }
+	expectOk("phone", { parse.phone("+12025550123") }) { if (it.phone == "+12025550123") null else "wrong phone" }
 	// Metered core siblings: junk numbers answer 200 valid false, free, no vendor dip.
 	expectOk("carrier junk free", { parse.carrier("555-0100") }) { if (!it.valid) null else "expected invalid" }
 	expectOk("caller junk free", { parse.caller("555-0100") }) { if (!it.valid) null else "expected invalid" }
@@ -99,7 +99,7 @@ fun main(): Unit = runBlocking {
 		parse.useragent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 	}) { if (it.client?.name == "Chrome") null else "browser ${it.client?.name}" }
 	expectOk("language", { parse.language("en") }) { if (it.language == "en" && it.name == "English") null else "wrong language" }
-	expectOk("name", { parse.name("BILLY O'SHALL") }) { if (it.name == "Billy O'Shall" && it.valid) null else "wrong name" }
+	expectOk("name", { parse.name("ALEX MORGAN") }) { if (it.name == "Alex Morgan" && it.valid) null else "wrong name" }
 	expectOk("timezone", { parse.timezone("America/New_York") }) { if (it.offset == "-04:00" || it.offset == "-05:00") null else "offset ${it.offset}" }
 	expectOk("timezoneAt", { parse.timezoneAt(40.7128, -74.006) }) { if (it.timezone == "America/New_York") null else "zone ${it.timezone}" }
 	expectOk("holiday", { parse.holiday("US") }) { if (it.holidays.size > 5) null else "too few holidays" }
@@ -137,7 +137,7 @@ fun main(): Unit = runBlocking {
 
 		expectError("app key metered 403", { app.carrier("555-0100") }, "permission_denied")
 
-		expectError("app key email verify denied", { app.emailVerify("hello@gmail.com") }, "permission_denied")
+		expectError("app key email verify denied", { app.emailVerify("hello@example.com") }, "permission_denied")
 	} else {
 		println("note app key fence checks skipped (set PARSEAPI_APP_KEY + PARSEAPI_APP_ID)")
 	}

@@ -97,9 +97,9 @@ One method per endpoint, named after the route. Every method is a suspend functi
 ```kotlin
 parse.ip("8.8.8.8")
 parse.ipSelf()
-parse.email("hello@gmail.com")
+parse.email("hello@example.com")
 parse.card("424242")
-parse.phone("+14155552671")
+parse.phone("+12025550123")
 parse.postal("SW1A 1AA")
 parse.postal("28202") { country = "US" }
 parse.postalNearby("28202") { country = "US"; radius = 40.0 }
@@ -120,7 +120,7 @@ parse.continentCountries("NA")
 parse.currency("USD")
 parse.currencyRate("USD", "EUR")
 parse.language("en")
-parse.name("BILLY OSHALL")
+parse.name("ALEX MORGAN")
 parse.name("Andrea") { country = "IT" }
 parse.name("Robert James Smith") { nameLocale = "en" }
 parse.time() // UTC now
